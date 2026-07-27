@@ -1,0 +1,59 @@
+# Dependencies and package-manager state
+node_modules/
+.npm/
+.npmrc
+!.npmrc.example
+
+# Build, test, and compiler output
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
+
+# Databases and runtime data
+*.sqlite*
+*.db*
+*.journal
+*.wal
+*.shm
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+!.env.demo
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+credentials*
+secrets*
+
+# Backups, archives, and scratch files
+*.bak*
+*.orig
+*.rej
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+backups/
+scratch/
+temp/
+tmp/
+
+# Logs, editors, and operating-system files
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Hosting-provider local state
+.vercel/
+.netlify/
