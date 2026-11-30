@@ -1,0 +1,1098 @@
+/* Strategy Tuner & Experiment Tracker (.main.page-learning) */
+.main.page-learning {
+  overflow-x: clip !important;
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
+}
+html[data-theme="dark"] .main.page-learning {
+  scrollbar-color: #384457 #131820 !important;
+}
+
+.main.page-learning .tuner-spin {
+  animation: spin 1s linear infinite;
+}
+
+.main.page-learning .tuner-scope-controls {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.main.page-learning .tuner-scope-select-wrap {
+  display: grid;
+  gap: 4px;
+}
+
+.main.page-learning .tuner-scope-select-wrap span {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+}
+
+.main.page-learning .tuner-scope-select-wrap select {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.main.page-learning .tuner-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #0F172A;
+  font-size: 13px;
+}
+
+.main.page-learning .tuner-notice.tone-success {
+  background: #ECFDF5;
+  border-color: #6EE7B7;
+  color: #065F46;
+}
+
+.main.page-learning .tuner-notice.tone-error {
+  background: #FFF1F2;
+  border-color: #FDA4AF;
+  color: #9F1239;
+}
+
+.main.page-learning .tuner-notice.tone-info {
+  background: #EFF6FF;
+  border-color: #93C5FD;
+  color: #1E40AF;
+}
+
+.main.page-learning .tuner-notice button {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  padding: 2px;
+}
+
+.main.page-learning .tuner-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.main.page-learning .tuner-stat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px !important;
+  min-width: 0;
+}
+
+.main.page-learning .tuner-stat-icon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #F1F5F9;
+  color: #0F172A;
+  border: 1px solid #CBD5E1;
+}
+
+.main.page-learning .tuner-stat-card.tone-green .tuner-stat-icon { background: #ECFDF5; border-color: #A7F3D0; color: #047857; }
+.main.page-learning .tuner-stat-card.tone-amber .tuner-stat-icon { background: #FFFBEB; border-color: #FDE68A; color: #B45309; }
+.main.page-learning .tuner-stat-card.tone-violet .tuner-stat-icon { background: #F5F3FF; border-color: #DDD6FE; color: #6D28D9; }
+
+.main.page-learning .tuner-stat-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.main.page-learning .tuner-stat-body > span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #475569;
+}
+
+.main.page-learning .tuner-stat-body > strong {
+  font-size: 22px;
+  line-height: 1.15;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
+
+.main.page-learning .tuner-score-val small {
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748B;
+  margin-left: 2px;
+}
+
+.main.page-learning .tuner-stat-body > small,
+.main.page-learning .tuner-stat-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: #475569;
+}
+
+.tuner-pop-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  padding-top: 4px;
+}
+
+.main.page-learning .learning-lesson-tabs.tuner-nav-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.main.page-learning .learning-lesson-tabs.tuner-nav-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  min-height: 38px;
+  border-radius: 10px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #1E293B;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.main.page-learning .learning-lesson-tabs.tuner-nav-tabs button b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: #F1F5F9;
+  color: #0F172A;
+  font-size: 11px;
+}
+
+.main.page-learning .learning-lesson-tabs.tuner-nav-tabs button.active {
+  background: #ABF600 !important;
+  color: #000000 !important;
+  border-color: #000000 !important;
+}
+
+.main.page-learning .learning-lesson-tabs.tuner-nav-tabs button.active b {
+  background: #0F172A !important;
+  color: #ABF600 !important;
+}
+
+.main.page-learning .tuner-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.main.page-learning .tuner-side-col {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+
+.main.page-learning .tuner-link-toggle {
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #1E293B;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.main.page-learning .tuner-rec-list,
+.main.page-learning .tuner-history-list,
+.main.page-learning .tuner-exp-list,
+.main.page-learning .tuner-exit-list,
+.main.page-learning .tuner-bucket-list {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+
+.main.page-learning .tuner-rec-card,
+.main.page-learning .tuner-history-card,
+.main.page-learning .tuner-exp-card,
+.main.page-learning .tuner-exit-row {
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  background: #F8FAFC;
+  padding: 14px 16px;
+  display: grid;
+  gap: 9px;
+}
+
+.main.page-learning .tuner-rec-card.is-applied {
+  border-color: #10B981;
+  background: #F0FDF4;
+}
+
+.main.page-learning .tuner-rec-head,
+.main.page-learning .tuner-history-card > header,
+.main.page-learning .tuner-exit-row > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.main.page-learning .tuner-rec-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.main.page-learning .tuner-rec-head small,
+.main.page-learning .tuner-history-card > header small {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #475569;
+}
+
+.main.page-learning .tuner-rec-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  color: #0F172A;
+}
+
+.main.page-learning .tuner-rec-diag {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.48;
+  color: #1E293B;
+}
+
+.main.page-learning .tuner-rec-rationale {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #475569;
+}
+
+.main.page-learning .tuner-diff-table {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+}
+
+.main.page-learning .tuner-diff-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.main.page-learning .tuner-diff-label {
+  color: #334155;
+  font-weight: 600;
+}
+
+.main.page-learning .tuner-diff-vals {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.main.page-learning .tuner-diff-vals code {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #F1F5F9;
+  color: #334155;
+  font-size: 12px;
+}
+
+.main.page-learning .tuner-rec-impact {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #334155;
+}
+
+.main.page-learning .tuner-rec-impact > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.main.page-learning .tuner-rec-impact p {
+  margin: 0;
+  font-size: 12px;
+  color: #475569;
+}
+
+.main.page-learning .tuner-confirm-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #F59E0B;
+  background: #FFFBEB;
+  display: grid;
+  gap: 8px;
+}
+
+.main.page-learning .tuner-confirm-box p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #78350F;
+}
+
+.main.page-learning .tuner-rec-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.main.page-learning .tuner-profile-grid {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+
+.main.page-learning .tuner-profile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  font-size: 12.5px;
+}
+
+.main.page-learning .tuner-profile-row.is-override {
+  border-color: #84CC16;
+  background: #F7FEE7;
+}
+
+.main.page-learning .tuner-profile-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #475569;
+}
+
+.main.page-learning .tuner-profile-row em {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #D9F99D;
+  color: #365314;
+}
+
+.main.page-learning .tuner-profile-row b {
+  color: #0F172A;
+  text-align: right;
+}
+
+.main.page-learning .tuner-hist-changes {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: #334155;
+}
+
+.main.page-learning .tuner-before-after {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+}
+
+.main.page-learning .tuner-before-after > div {
+  display: grid;
+  gap: 2px;
+}
+
+.main.page-learning .tuner-before-after small {
+  font-size: 10px;
+  font-weight: 700;
+  color: #64748B;
+}
+
+.main.page-learning .tuner-before-after span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0F172A;
+}
+
+.main.page-learning .tuner-patterns-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.main.page-learning .tuner-dual-buckets {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px 16px;
+}
+
+.main.page-learning .tuner-dual-buckets h4,
+.main.page-learning .tuner-comp-diff h4 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+}
+
+.main.page-learning .tuner-dual-buckets .tuner-bucket-list {
+  padding: 0;
+}
+
+.main.page-learning .tuner-bucket-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.95fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+}
+
+.main.page-learning .tuner-bucket-row.is-empty {
+  opacity: 0.65;
+}
+
+.main.page-learning .tuner-bucket-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.main.page-learning .tuner-bucket-meta b {
+  font-size: 12.5px;
+  color: #0F172A;
+}
+
+.main.page-learning .tuner-bucket-meta small {
+  font-size: 11px;
+  color: #475569;
+}
+
+.main.page-learning .tuner-bucket-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.main.page-learning .tuner-bucket-bar-track {
+  flex: 1 1 auto;
+  height: 7px;
+  border-radius: 9999px;
+  background: #E2E8F0;
+  overflow: hidden;
+}
+
+.main.page-learning .tuner-bucket-bar-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.main.page-learning .tuner-bucket-bar-track i.pos { background: linear-gradient(90deg, #10B981, #34D399); }
+.main.page-learning .tuner-bucket-bar-track i.neg { background: linear-gradient(90deg, #EF4444, #FB7185); }
+
+.main.page-learning .tuner-bucket-nums {
+  min-width: 82px;
+  text-align: right;
+  display: grid;
+  gap: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.main.page-learning .tuner-bucket-nums strong {
+  font-size: 12px;
+}
+
+.main.page-learning .tuner-bucket-nums small {
+  font-size: 10.5px;
+  color: #475569;
+}
+
+.main.page-learning .tuner-exit-pills,
+.main.page-learning .tuner-exit-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.main.page-learning .tuner-exit-stats span {
+  font-size: 12px;
+  color: #475569;
+}
+
+.main.page-learning .tuner-exit-stats b {
+  color: #0F172A;
+}
+
+.main.page-learning .tuner-experiments-wrap {
+  display: grid;
+  gap: 16px;
+}
+
+.main.page-learning .tuner-comp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+  gap: 16px;
+  padding: 14px 16px 16px;
+}
+
+.main.page-learning .tuner-comp-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.main.page-learning .tuner-comp-cell {
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  background: #F8FAFC;
+  padding: 10px 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.main.page-learning .tuner-comp-cell small {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.main.page-learning .tuner-comp-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.main.page-learning .tuner-comp-pair span { color: #64748B; }
+.main.page-learning .tuner-comp-pair b { color: #0F172A; }
+
+.main.page-learning .tuner-comp-cell em {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.main.page-learning .tuner-comp-diff {
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  background: #F8FAFC;
+  padding: 12px 14px;
+}
+
+.main.page-learning .tuner-comp-diff ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.main.page-learning .tuner-comp-diff li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: #334155;
+}
+
+.main.page-learning .tuner-exp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+
+.main.page-learning .tuner-exp-id,
+.main.page-learning .tuner-exp-kpis {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.main.page-learning .tuner-exp-kpis span {
+  font-size: 12px;
+  color: #475569;
+}
+
+.main.page-learning .tuner-exp-kpis b {
+  color: #0F172A;
+}
+
+.main.page-learning .tuner-exp-diff-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.main.page-learning .tuner-exp-diff-chips span {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1E40AF;
+}
+
+.main.page-learning .tuner-exp-json {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #0F172A;
+  color: #E2E8F0;
+  font-size: 11.5px;
+  overflow-x: auto;
+}
+
+.main.page-learning .text-positive { color: #047857 !important; }
+.main.page-learning .text-negative { color: #BE123C !important; }
+
+/* Dark Theme Overrides (.main.page-learning) */
+html[data-theme="dark"] .main.page-learning .text-positive { color: #34D399 !important; }
+html[data-theme="dark"] .main.page-learning .text-negative { color: #F87171 !important; }
+
+html[data-theme="dark"] .main.page-learning .tuner-scope-select-wrap span,
+html[data-theme="dark"] .main.page-learning .tuner-stat-body > span,
+html[data-theme="dark"] .main.page-learning .tuner-stat-body > small,
+html[data-theme="dark"] .main.page-learning .tuner-stat-inline,
+html[data-theme="dark"] .main.page-learning .tuner-score-val small,
+html[data-theme="dark"] .main.page-learning .tuner-rec-head small,
+html[data-theme="dark"] .main.page-learning .tuner-history-card > header small,
+html[data-theme="dark"] .main.page-learning .tuner-before-after small,
+html[data-theme="dark"] .main.page-learning .tuner-bucket-meta small,
+html[data-theme="dark"] .main.page-learning .tuner-bucket-nums small,
+html[data-theme="dark"] .main.page-learning .tuner-exit-stats span,
+html[data-theme="dark"] .main.page-learning .tuner-comp-cell small,
+html[data-theme="dark"] .main.page-learning .tuner-comp-pair span,
+html[data-theme="dark"] .main.page-learning .tuner-dual-buckets h4,
+html[data-theme="dark"] .main.page-learning .tuner-comp-diff h4,
+html[data-theme="dark"] .main.page-learning .tuner-exp-kpis span,
+html[data-theme="dark"] .main.page-learning .tuner-exp-id small {
+  color: #9AA6B8 !important;
+}
+
+html[data-theme="dark"] .main.page-learning .tuner-scope-select-wrap select {
+  background: #10151C !important;
+  border-color: #334155 !important;
+  color: #F8FAFC !important;
+}
+
+html[data-theme="dark"] .main.page-learning .tuner-notice {
+  background: #1C232E !important;
+  border-color: #334155 !important;
+  color: #E2E8F0 !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-notice.tone-success {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+  color: #6EE7B7 !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-notice.tone-error {
+  background: rgba(248, 113, 113, 0.14) !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+  color: #FCA5A5 !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-notice.tone-info {
+  background: rgba(56, 189, 248, 0.14) !important;
+  border-color: rgba(56, 189, 248, 0.4) !important;
+  color: #93C5FD !important;
+}
+
+html[data-theme="dark"] .main.page-learning .tuner-stat-icon {
+  background: #1C232E !important;
+  border-color: #334155 !important;
+  color: #7DD3FC !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-stat-card.tone-green .tuner-stat-icon {
+  background: rgba(52, 211, 153, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #34D399 !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-stat-card.tone-amber .tuner-stat-icon {
+  background: rgba(251, 191, 36, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
+  color: #FBBF24 !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-stat-card.tone-violet .tuner-stat-icon {
+  background: rgba(167, 139, 250, 0.14) !important;
+  border-color: rgba(167, 139, 250, 0.35) !important;
+  color: #C4B5FD !important;
+}
+
+html[data-theme="dark"] .main.page-learning .tuner-stat-body > strong,
+html[data-theme="dark"] .main.page-learning .tuner-rec-title,
+html[data-theme="dark"] .main.page-learning .tuner-profile-row b,
+html[data-theme="dark"] .main.page-learning .tuner-before-after span,
+html[data-theme="dark"] .main.page-learning .tuner-bucket-meta b,
+html[data-theme="dark"] .main.page-learning .tuner-exit-stats b,
+html[data-theme="dark"] .main.page-learning .tuner-exit-row > header b,
+html[data-theme="dark"] .main.page-learning .tuner-comp-pair b,
+html[data-theme="dark"] .main.page-learning .tuner-exp-kpis b,
+html[data-theme="dark"] .main.page-learning .tuner-exp-id b,
+html[data-theme="dark"] .main.page-learning .tuner-history-card > b,
+html[data-theme="dark"] .main.page-learning .tuner-rec-impact > span {
+  color: #F8FAFC !important;
+}
+
+html[data-theme="dark"] .main.page-learning .tuner-rec-diag,
+html[data-theme="dark"] .main.page-learning .tuner-rec-rationale,
+html[data-theme="dark"] .main.page-learning .tuner-diff-label,
+html[data-theme="dark"] .main.page-learning .tuner-rec-impact p,
+html[data-theme="dark"] .main.page-learning .tuner-profile-row span,
+html[data-theme="dark"] .main.page-learning .tuner-hist-changes,
+html[data-theme="dark"] .main.page-learning .tuner-comp-diff li,
+html[data-theme="dark"] .main.page-learning .tuner-comp-diff p {
+  color: #CBD5E1 !important;
+}
+
+html[data-theme="dark"] .main.page-learning .learning-lesson-tabs.tuner-nav-tabs button {
+  background: #1C232E !important;
+  border-color: #2D3748 !important;
+  color: #CBD5E1 !important;
+}
+html[data-theme="dark"] .main.page-learning .learning-lesson-tabs.tuner-nav-tabs button b {
+  background: #10151C !important;
+  color: #E2E8F0 !important;
+}
+html[data-theme="dark"] .main.page-learning .learning-lesson-tabs.tuner-nav-tabs button.active {
+  background: #ABF600 !important;
+  color: #0B0F14 !important;
+  border-color: #84CC16 !important;
+}
+html[data-theme="dark"] .main.page-learning .learning-lesson-tabs.tuner-nav-tabs button.active b {
+  background: #0B0F14 !important;
+  color: #ABF600 !important;
+}
+
+html[data-theme="dark"] .main.page-learning .tuner-link-toggle {
+  background: #1C232E !important;
+  border-color: #334155 !important;
+  color: #E2E8F0 !important;
+}
+
+html[data-theme="dark"] .main.page-learning .tuner-rec-card,
+html[data-theme="dark"] .main.page-learning .tuner-history-card,
+html[data-theme="dark"] .main.page-learning .tuner-exp-card,
+html[data-theme="dark"] .main.page-learning .tuner-exit-row,
+html[data-theme="dark"] .main.page-learning .tuner-profile-row,
+html[data-theme="dark"] .main.page-learning .tuner-bucket-row,
+html[data-theme="dark"] .main.page-learning .tuner-comp-cell,
+html[data-theme="dark"] .main.page-learning .tuner-comp-diff {
+  background: #1C232E !important;
+  border-color: #2D3748 !important;
+  color: #EEF2F6 !important;
+}
+
+html[data-theme="dark"] .main.page-learning .tuner-rec-card.is-applied {
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(52, 211, 153, 0.42) !important;
+}
+
+html[data-theme="dark"] .main.page-learning .tuner-profile-row.is-override {
+  background: rgba(171, 246, 0, 0.08) !important;
+  border-color: rgba(171, 246, 0, 0.35) !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-profile-row em {
+  background: rgba(171, 246, 0, 0.18) !important;
+  color: #BEF264 !important;
+}
+
+html[data-theme="dark"] .main.page-learning .tuner-diff-table,
+html[data-theme="dark"] .main.page-learning .tuner-before-after {
+  background: #131820 !important;
+  border-color: #2D3748 !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-diff-vals code {
+  background: #10151C !important;
+  color: #CBD5E1 !important;
+  border: 1px solid #2D3748 !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-confirm-box {
+  background: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-confirm-box p {
+  color: #FDE68A !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-bucket-bar-track {
+  background: #252E3D !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-exp-diff-chips span {
+  background: rgba(56, 189, 248, 0.14) !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  color: #7DD3FC !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-exp-json {
+  background: #0B0F14 !important;
+  border: 1px solid #2D3748 !important;
+  color: #CBD5E1 !important;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1200px) {
+  .main.page-learning .tuner-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1080px) {
+  .main.page-learning .tuner-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1024px) {
+  .main.page-learning .tuner-patterns-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 960px) {
+  .main.page-learning .tuner-comp-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .main.page-learning .tuner-stat-grid {
+    grid-template-columns: 1fr;
+  }
+  .main.page-learning .tuner-comp-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .main.page-learning .tuner-bucket-row {
+    grid-template-columns: 1fr;
+  }
+  .main.page-learning .tuner-rec-list,
+  .main.page-learning .tuner-history-list,
+  .main.page-learning .tuner-exp-list,
+  .main.page-learning .tuner-exit-list,
+  .main.page-learning .tuner-bucket-list,
+  .main.page-learning .tuner-profile-grid,
+  .main.page-learning .tuner-dual-buckets,
+  .main.page-learning .tuner-comp-grid {
+    padding: 12px;
+  }
+}
+
+/* Tab 1 (Rekomendasi): Desktop >= 1281px & tinggi >= 980px memakai pola kokpit sejajar seperti Blacklist */
+@media (min-width: 1281px) and (min-height: 980px) {
+  .main.page-learning:has(.tuner-main-grid) {
+    overflow: hidden !important;
+    padding-bottom: 14px !important;
+  }
+
+  .main.page-learning:has(.tuner-main-grid) .page-content {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+
+  .main.page-learning:has(.tuner-main-grid) .page-intro,
+  .main.page-learning:has(.tuner-main-grid) .tuner-notice,
+  .main.page-learning:has(.tuner-main-grid) .tuner-stat-grid,
+  .main.page-learning:has(.tuner-main-grid) .tuner-nav-tabs {
+    flex: 0 0 auto !important;
+  }
+
+  .main.page-learning .tuner-main-grid {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+  }
+
+  .main.page-learning .tuner-recs-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .main.page-learning .tuner-recs-panel > .panel-heading,
+  .main.page-learning .tuner-history-panel > .panel-heading {
+    flex: 0 0 auto !important;
+  }
+
+  .main.page-learning .tuner-rec-list {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
+  }
+
+  .main.page-learning .tuner-rec-card,
+  .main.page-learning .tuner-history-card {
+    flex: 0 0 auto !important;
+  }
+
+  .main.page-learning .tuner-side-col {
+    position: static !important;
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    gap: 14px !important;
+    align-self: stretch !important;
+  }
+
+  .main.page-learning .tuner-profile-panel {
+    flex: 0 0 auto !important;
+  }
+
+  .main.page-learning .tuner-history-panel {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+
+  .main.page-learning .tuner-history-list {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
+  }
+
+  .main.page-learning .tuner-history-list .empty-state {
+    margin: auto 0 !important;
+  }
+}
+
+/* Tab 1 (Rekomendasi): Tablet Landscape 1081-1280px & desktop pendek (<980px) sejajarkan kedua kolom */
+@media (min-width: 1081px) and (max-width: 1280px), (min-width: 1281px) and (max-height: 979px) {
+  .main.page-learning .tuner-main-grid {
+    align-items: stretch !important;
+  }
+
+  .main.page-learning .tuner-side-col {
+    position: static !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+    align-self: stretch !important;
+  }
+
+  .main.page-learning .tuner-profile-panel {
+    flex: 0 0 auto !important;
+  }
+
+  .main.page-learning .tuner-history-panel {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .main.page-learning .tuner-history-list {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .main.page-learning .tuner-history-list .empty-state {
+    margin: auto 0 !important;
+  }
+}
+
+/* Dark mode scrollbar untuk daftar internal AI Learning */
+html[data-theme="dark"] .main.page-learning .tuner-rec-list,
+html[data-theme="dark"] .main.page-learning .tuner-history-list {
+  scrollbar-color: #384457 #161B22 !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-rec-list::-webkit-scrollbar-track,
+html[data-theme="dark"] .main.page-learning .tuner-history-list::-webkit-scrollbar-track {
+  background: #161B22 !important;
+  border-radius: 9999px !important;
+}
+html[data-theme="dark"] .main.page-learning .tuner-rec-list::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .main.page-learning .tuner-history-list::-webkit-scrollbar-thumb {
+  background: #384457 !important;
+  border-radius: 9999px !important;
+}
+
+.main.page-learning .page-content > div {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}

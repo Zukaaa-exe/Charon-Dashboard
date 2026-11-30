@@ -1,10 +1,81 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PropsWithChildren, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PropsWithChildren, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlertCircle, Check, HelpCircle, LoaderCircle, Search, X } from "lucide-react";
+import { isDashboardDemoMode } from "../lib/mockDashboardApi";
+
+const HeaderStatusContext = createContext<ReactNode>(null);
+
+export function HeaderStatusProvider({ children, status }: PropsWithChildren<{ status: ReactNode }>) {
+  return <HeaderStatusContext.Provider value={status}>{children}</HeaderStatusContext.Provider>;
+}
+
+export function PageHeaderStatus() {
+  return <>{useContext(HeaderStatusContext)}</>;
+}
 
 export const REDUCED_MOTION = typeof window !== "undefined"
   && typeof window.matchMedia === "function"
   && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Positions an absolute `.sliding-pill-indicator` behind the active button inside
+ * a segmented control / tab bar using direct DOM geometry (0 extra re-renders).
+ */
+export function useSlidingIndicator(
+  activeKey: string | number | boolean,
+  activeSelector = "button.active, button.is-active",
+) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const readyRef = useRef(false);
+
+  const update = useCallback(() => {
+    const container = containerRef.current;
+    const indicator = indicatorRef.current;
+    if (!container || !indicator) return;
+    const activeEl = container.querySelector<HTMLElement>(activeSelector);
+    if (!activeEl || activeEl.offsetWidth <= 0 || activeEl.offsetHeight <= 0) {
+      indicator.classList.remove("is-visible");
+      container.classList.remove("has-indicator-ready");
+      return;
+    }
+    indicator.style.width = `${activeEl.offsetWidth}px`;
+    indicator.style.height = `${activeEl.offsetHeight}px`;
+    indicator.style.transform = `translate3d(${activeEl.offsetLeft}px, ${activeEl.offsetTop}px, 0)`;
+    indicator.classList.add("is-visible");
+    container.classList.add("has-indicator-ready");
+    if (!readyRef.current && !REDUCED_MOTION) {
+      window.requestAnimationFrame(() => {
+        readyRef.current = true;
+        indicatorRef.current?.classList.add("is-ready");
+      });
+    }
+  }, [activeSelector]);
+
+  useLayoutEffect(() => {
+    update();
+  }, [activeKey, update]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(() => update());
+      ro.observe(container);
+      const activeEl = container.querySelector<HTMLElement>(activeSelector);
+      if (activeEl) ro.observe(activeEl);
+    }
+    window.addEventListener("resize", update);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [activeKey, activeSelector, update]);
+
+  return { containerRef, indicatorRef };
+}
+
 
 /**
  * Smoothly tweens between numeric values and flashes green/red on change so
@@ -92,9 +163,10 @@ export function Panel({
   title,
   icon,
   action,
-}: PropsWithChildren<{ className?: string; title?: string; icon?: ReactNode; action?: ReactNode }>) {
+  onClick,
+}: PropsWithChildren<{ className?: string; title?: string; icon?: ReactNode; action?: ReactNode; onClick?: () => void }>) {
   return (
-    <section className={`panel ${className}`}>
+    <section className={`panel quantum-panel ${className}`.trim()} onClick={onClick}>
       {title ? (
         <div className="panel-heading">
           <div className="panel-title">{icon}{title}</div>
@@ -120,11 +192,18 @@ export function InfoPopover({ title, label = "Lihat penjelasan", children }: {
     const anchor = anchorRef.current;
     if (!anchor) return;
     const rect = anchor.getBoundingClientRect();
-    const width = Math.min(340, window.innerWidth - 24);
-    const popoverHeight = Math.min(popoverRef.current?.offsetHeight || 260, window.innerHeight - 24);
-    const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+    const viewport = window.visualViewport;
+    const viewportWidth = viewport?.width ?? window.innerWidth;
+    const viewportHeight = viewport?.height ?? window.innerHeight;
+    const width = Math.min(340, viewportWidth - 24);
+    const popoverHeight = Math.min(popoverRef.current?.offsetHeight || 260, viewportHeight - 24);
+    const spaceRight = viewportWidth - rect.right - 12;
+    const spaceLeft = rect.left - 12;
+    const placeRight = spaceRight >= width || spaceRight >= spaceLeft;
+    const preferredLeft = placeRight ? rect.right + 8 : rect.left - width - 8;
+    const left = Math.max(12, Math.min(preferredLeft, viewportWidth - width - 12));
     const below = rect.bottom + 9;
-    const top = below + popoverHeight <= window.innerHeight
+    const top = below + popoverHeight <= viewportHeight
       ? below
       : Math.max(12, rect.top - popoverHeight - 9);
     setPosition({ top, left });
@@ -193,57 +272,183 @@ export function StatCard({
   label,
   value,
   detail,
+  aside,
   tone = "cyan",
   spark,
+  sparkVariant = "area",
+  className = "",
+  onClick,
 }: {
   icon: ReactNode;
-  label: string;
+  label: ReactNode;
   value: ReactNode;
   detail?: ReactNode;
+  aside?: ReactNode;
   tone?: "cyan" | "green" | "violet" | "amber" | "red";
   spark?: number[];
+  sparkVariant?: "area" | "bars";
+  className?: string;
+  onClick?: () => void;
 }) {
   return (
-    <Panel className={`stat-card tone-${tone}`}>
+    <Panel className={`stat-card tone-${tone} ${className}`.trim()} onClick={onClick}>
       <div className="stat-icon">{icon}</div>
       <div className="stat-body">
         <span className="eyebrow">{label}</span>
         <strong>{value}</strong>
         {detail ? <small>{detail}</small> : null}
       </div>
-      {spark ? <Sparkline values={spark} /> : null}
+      {aside ? <div className="stat-aside">{aside}</div> : null}
+      {spark ? <Sparkline values={spark} variant={sparkVariant} /> : null}
     </Panel>
   );
 }
 
-export function Sparkline({ values, height = 36 }: { values: number[]; height?: number }) {
-  const safe = values.length > 1 ? values : [0, 0];
+function buildSmoothSparkPaths(
+  pts: Array<{ x: number; y: number }>,
+  baselineY: number,
+  minY: number,
+  maxY: number,
+) {
+  const n = pts.length;
+  if (n === 0) return { strokePath: "", areaPath: "" };
+  if (n === 1) {
+    const p = pts[0];
+    const strokePath = `M ${p.x.toFixed(2)},${p.y.toFixed(2)} L ${(p.x + 1).toFixed(2)},${p.y.toFixed(2)}`;
+    return { strokePath, areaPath: `${strokePath} L ${(p.x + 1).toFixed(2)},${baselineY.toFixed(2)} L ${p.x.toFixed(2)},${baselineY.toFixed(2)} Z` };
+  }
+  const slopes: number[] = new Array(n).fill(0);
+  const segs: number[] = [];
+  for (let i = 0; i < n - 1; i += 1) {
+    const dx = pts[i + 1].x - pts[i].x || 1;
+    segs.push((pts[i + 1].y - pts[i].y) / dx);
+  }
+  slopes[0] = segs[0];
+  slopes[n - 1] = segs[n - 2];
+  for (let i = 1; i < n - 1; i += 1) {
+    if (segs[i - 1] * segs[i] <= 0) {
+      slopes[i] = 0;
+    } else {
+      const avg = (segs[i - 1] + segs[i]) / 2;
+      const limit = 2.5 * Math.min(Math.abs(segs[i - 1]), Math.abs(segs[i]));
+      slopes[i] = Math.max(-limit, Math.min(limit, avg));
+    }
+  }
+  const clampY = (y: number) => Math.max(minY, Math.min(maxY, y));
+  let strokePath = `M ${pts[0].x.toFixed(2)},${pts[0].y.toFixed(2)}`;
+  for (let i = 0; i < n - 1; i += 1) {
+    const p0 = pts[i];
+    const p1 = pts[i + 1];
+    const third = (p1.x - p0.x) / 3;
+    const c1x = p0.x + third;
+    const c1y = clampY(p0.y + slopes[i] * third);
+    const c2x = p1.x - third;
+    const c2y = clampY(p1.y - slopes[i + 1] * third);
+    strokePath += ` C ${c1x.toFixed(2)},${c1y.toFixed(2)} ${c2x.toFixed(2)},${c2y.toFixed(2)} ${p1.x.toFixed(2)},${p1.y.toFixed(2)}`;
+  }
+  const last = pts[n - 1];
+  const first = pts[0];
+  const areaPath = `${strokePath} L ${last.x.toFixed(2)},${baselineY.toFixed(2)} L ${first.x.toFixed(2)},${baselineY.toFixed(2)} Z`;
+  return { strokePath, areaPath };
+}
+
+export function Sparkline({
+  values,
+  height = 32,
+  variant = "area",
+}: {
+  values: number[];
+  height?: number;
+  variant?: "area" | "bars";
+}) {
+  const uid = useId().replace(/:/g, "");
+  const w = 240;
+  const padX = 4;
+
+  if (variant === "bars") {
+    const clean = (values.length ? values : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).slice(-12);
+    const padded = clean.length >= 6 ? clean : [...new Array(6 - clean.length).fill(0), ...clean];
+    const maxVal = Math.max(...padded.map((v) => Math.max(0, v)), 1);
+    const baselineY = height - 2;
+    const maxH = height - 6;
+    const innerW = w - padX * 2;
+    const step = innerW / padded.length;
+    const barW = Math.max(5, Math.min(13, step * 0.58));
+    const gradId = `spb-${uid}`;
+    return (
+      <svg className="sparkline sparkline-bars" viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="currentColor" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0.28" />
+          </linearGradient>
+        </defs>
+        <line x1={padX} y1={baselineY + 0.5} x2={w - padX} y2={baselineY + 0.5} className="sparkline-guide" />
+        {padded.map((raw, i) => {
+          const val = Math.max(0, Number.isFinite(raw) ? raw : 0);
+          const isLast = i === padded.length - 1;
+          const bh = val <= 0 ? 3 : Math.max(6, (val / maxVal) * maxH);
+          const x = padX + i * step + (step - barW) / 2;
+          const y = baselineY - bh;
+          return (
+            <rect
+              key={i}
+              x={x.toFixed(2)}
+              y={y.toFixed(2)}
+              width={barW.toFixed(2)}
+              height={bh.toFixed(2)}
+              rx="3"
+              fill={val <= 0 ? "currentColor" : `url(#${gradId})`}
+              fillOpacity={val <= 0 ? (isLast ? 0.35 : 0.18) : (isLast ? 1 : 0.72)}
+              className="sparkline-bar"
+            />
+          );
+        })}
+      </svg>
+    );
+  }
+
+  const raw = values.filter((v) => Number.isFinite(v));
+  const safe = raw.length >= 2 ? raw : raw.length === 1 ? [raw[0], raw[0]] : [0, 0];
   const min = Math.min(...safe);
   const max = Math.max(...safe);
-  const spread = max - min || 1;
-  const points = safe.map((value, index) => {
-    const x = (index / (safe.length - 1)) * 100;
-    const y = height - 4 - ((value - min) / spread) * (height - 8);
-    return `${x},${y}`;
-  }).join(" ");
+  const isFlat = Math.abs(max - min) < 1e-9;
+  const padTop = 5;
+  const padBottom = 3;
+  const baselineY = height - padBottom;
+  const midY = (padTop + baselineY) / 2;
+
+  const pts = safe.map((value, index) => {
+    const x = padX + (index / (safe.length - 1)) * (w - padX * 2);
+    const y = isFlat
+      ? midY
+      : baselineY - 2 - ((value - min) / (max - min)) * (baselineY - padTop - 4);
+    return { x, y };
+  });
+
+  const { strokePath, areaPath } = buildSmoothSparkPaths(pts, baselineY, padTop - 2, baselineY);
+  const last = pts[pts.length - 1];
+  const gradId = `spa-${uid}`;
+
   return (
-    <svg className="sparkline" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
-      <polyline points={points} fill="none" vectorEffect="non-scaling-stroke" />
+    <svg className="sparkline sparkline-area-svg" viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
+        </linearGradient>
+      </defs>
+      <line x1={padX} y1={midY.toFixed(2)} x2={w - padX} y2={midY.toFixed(2)} className="sparkline-guide" strokeDasharray="2 3" />
+      <path d={areaPath} fill={`url(#${gradId})`} className="sparkline-area" />
+      <path d={strokePath} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" className="sparkline-stroke" />
+      <circle cx={last.x.toFixed(2)} cy={last.y.toFixed(2)} r="5" fill="currentColor" className="sparkline-halo" />
+      <circle cx={last.x.toFixed(2)} cy={last.y.toFixed(2)} r="2.5" fill="currentColor" className="sparkline-dot" />
     </svg>
   );
 }
 
-export function Badge({ children, tone = "neutral" }: PropsWithChildren<{ tone?: string }>) {
-  return <span className={`badge badge-${tone}`}>{children}</span>;
-}
-
-export function Metric({ label, value, accent }: { label: string; value: ReactNode; accent?: string }) {
-  return (
-    <div className="metric">
-      <span>{label}</span>
-      <strong className={accent ? `text-${accent}` : ""}>{value}</strong>
-    </div>
-  );
+export function Badge({ children, tone = "neutral", className = "" }: PropsWithChildren<{ tone?: string; className?: string }>) {
+  return <span className={`badge badge-${tone} ${className}`.trim()}>{children}</span>;
 }
 
 export function SearchBox({ value, onChange, placeholder = "Search…" }: { value: string; onChange: (value: string) => void; placeholder?: string }) {
@@ -281,6 +486,8 @@ export function ProgressBar({ value, tone = "cyan" }: { value: number; tone?: st
   );
 }
 
+const SOLANA_MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
 export function TokenMark({ name, logo, seed, mint }: {
   name: string;
   logo?: string | null;
@@ -299,14 +506,24 @@ export function TokenMark({ name, logo, seed, mint }: {
     "--token-hue-alt": (hue + 72 + Math.abs(hash % 83)) % 360,
   } as CSSProperties;
 
+  const resolvedLogo = useMemo(() => {
+    const raw = typeof logo === "string" ? logo.trim() : "";
+    if (raw && (/^(\/|data:image\/)/i.test(raw) || isDashboardDemoMode())) return raw;
+    const cleanMint = typeof mint === "string" ? mint.trim() : "";
+    if (!isDashboardDemoMode() && SOLANA_MINT_RE.test(cleanMint)) {
+      return `/api/charon/token-logo?mint=${encodeURIComponent(cleanMint)}`;
+    }
+    return null;
+  }, [logo, mint]);
+
   return (
     <span className="token-mark" style={avatarStyle} title={`${name} token`}>
       <i aria-hidden="true" />
       <b>{initial}</b>
-      {logo ? (
+      {resolvedLogo ? (
         <img
-          key={logo}
-          src={logo}
+          key={resolvedLogo}
+          src={resolvedLogo}
           alt={`${name} logo`}
           loading="lazy"
           decoding="async"
@@ -320,13 +537,16 @@ export function TokenMark({ name, logo, seed, mint }: {
 
 export function PageIntro({ kicker = "AUTONOMOUS TRADING AGENT", title, description, actions }: { kicker?: string; title: string; description: string; actions?: ReactNode }) {
   return (
-    <header className="page-intro">
-      <div>
-        <span className="kicker">{kicker}</span>
-        <h1>{title}</h1>
-        <p>{description}</p>
+    <header className="page-intro page-header-card">
+      <div className="page-intro-heading">
+        <div>
+          <span className="kicker">{kicker}</span>
+          <h1>{title}</h1>
+          <p>{description}</p>
+        </div>
+        {actions ? <div className="intro-actions">{actions}</div> : null}
       </div>
-      {actions ? <div className="intro-actions">{actions}</div> : null}
+      <PageHeaderStatus />
     </header>
   );
 }

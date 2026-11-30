@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Ban, Clock3, Copy, Eye, Plus, RefreshCw, ShieldAlert, ShieldCheck, UserRoundSearch, X } from "lucide-react";
+import { Ban, ChevronLeft, ChevronRight, Clock3, Copy, Eye, Plus, RefreshCw, ShieldAlert, ShieldCheck, UserRoundSearch, X } from "lucide-react";
 import { agentApi, useDashboardData } from "../lib/data";
 import { relativeDate, text } from "../lib/format";
+import { MASKED_SOL, maskSolInText } from "../lib/privacy";
+import { useHidePnl } from "../lib/useHidePnl";
 import { Badge, Button, EmptyState, InfoPopover, PageIntro, Panel, SearchBox, TokenMark } from "../components/ui";
 
-type BlacklistScope = "token" | "deployer" | "wallet_cluster" | "pair";
+type BlacklistScope = "token" | "deployer" | "wallet_cluster" | "pair" | "symbol" | "name" | "image" | "social";
 type BlacklistStatus = "permanent_blacklist" | "temporary_cooldown" | "manual_review";
 
 const PAGE_SIZE = 7;
@@ -63,6 +65,66 @@ const REASON_INFO: Record<string, { label: string; short: string; detail: string
     label: "Likuiditas berkurang",
     short: "Likuiditas token hilang atau turun secara tidak wajar.",
     detail: "Likuiditas yang lemah dapat membuat posisi sulit dijual dan berisiko mengalami slippage besar.",
+  },
+  RUGPULL_FLASH_DUMP: {
+    label: "Rugpull / flash dump",
+    short: "Token mengalami dump parah (<= -40%) atau indikasi rugpull.",
+    detail: "Token diblokir permanen agar bot tidak pernah masuk lagi ke mint yang sama.",
+  },
+  RUGPULL_DEPLOYER_BLOCK: {
+    label: "Deployer rugpull diblokir",
+    short: "Wallet pembuat token ini pernah meluncurkan token rugpull.",
+    detail: "Semua token baru dari wallet deployer yang sama akan otomatis ditahan.",
+  },
+  RUGPULL_FUNDER_COOLDOWN: {
+    label: "Funder wallet rugpull (7 hari)",
+    short: "Wallet sumber dana deployer terkait dengan rugpull.",
+    detail: "Wallet pendana pribadi dijeda 7 hari dan akan diblokir permanen jika terulang.",
+  },
+  RUGPULL_FUNDER_BLOCK: {
+    label: "Funder wallet diblokir permanen",
+    short: "Wallet sumber dana terdeteksi mendanai rugpull berulang.",
+    detail: "Token baru dari deployer yang didanai wallet ini akan langsung ditolak.",
+  },
+  RUGPULL_FLASH_DUMP_SYMBOL_COOLDOWN: {
+    label: "Simbol rugpull (jeda copycat)",
+    short: "Simbol ini baru saja terkait rugpull.",
+    detail: "Menahan token kloningan dengan simbol yang sama setelah rugpull.",
+  },
+  RUGPULL_FLASH_DUMP_NAME_COOLDOWN: {
+    label: "Nama token rugpull (jeda)",
+    short: "Nama token ini baru saja terkait rugpull.",
+    detail: "Menahan kloningan dengan nama yang sama setelah rugpull.",
+  },
+  RUGPULL_FLASH_DUMP_IMAGE_COOLDOWN: {
+    label: "Logo rugpull (jeda 48 jam)",
+    short: "Logo token ini pernah dipakai oleh token rugpull.",
+    detail: "Mencegah bot masuk ke re-launch kloningan yang memakai gambar logo yang sama.",
+  },
+  RUGPULL_SOCIAL_COOLDOWN: {
+    label: "Akun sosial X rugpull",
+    short: "Akun atau tautan X ini terkait dengan token rugpull.",
+    detail: "Menahan token baru yang memakai profil X atau tautan tweet rugpull yang sama.",
+  },
+  POST_RUNNER_SYMBOL_QUARANTINE: {
+    label: "Karantina simbol pasca-runner",
+    short: "Simbol dikarantina sementara setelah runner untuk cegah clone.",
+    detail: "Mint asli runner tetap diizinkan masuk kembali, sedangkan token kloningan diblokir.",
+  },
+  POST_RUNNER_NAME_QUARANTINE: {
+    label: "Karantina nama pasca-runner",
+    short: "Nama token dikarantina sementara setelah runner untuk cegah clone.",
+    detail: "Mencegah bot mengejar tiruan nama dari token yang baru saja naik tinggi.",
+  },
+  POST_RUNNER_IMAGE_QUARANTINE: {
+    label: "Karantina logo pasca-runner",
+    short: "Gambar logo dikarantina 3 jam setelah runner.",
+    detail: "Menahan token kloningan yang memakai ulang logo token runner.",
+  },
+  STOP_LOSS_SYMBOL_COOLDOWN: {
+    label: "Jeda simbol pasca stop-loss",
+    short: "Simbol dijeda 3 jam setelah posisi menyentuh stop-loss.",
+    detail: "Mencegah bot terkena meta-dump berulang pada simbol yang sama.",
   },
 };
 
@@ -159,12 +221,19 @@ function scopeLabel(value: unknown) {
     deployer: "Deployer",
     wallet_cluster: "Kelompok wallet",
     pair: "Pair",
+    symbol: "Simbol",
+    name: "Nama token",
+    image: "Logo / gambar",
+    social: "Akun sosial X",
   } as Record<string, string>)[String(value || "token").toLowerCase()] || "Target";
 }
 
 function sourceLabel(value: unknown) {
   return ({
     "Loss Cooldown Guard": "Proteksi setelah rugi",
+    "Anti-Rugpull Guard": "Proteksi anti-rugpull",
+    "Anti-Copycat Guard": "Proteksi anti-copycat",
+    "Critical Exit Guard": "Proteksi exit kritis",
     "Strategy Gate": "Filter strategi",
     "Manual": "Ditambahkan manual",
   } as Record<string, string>)[String(value || "")] || text(value, "Sistem proteksi");
@@ -185,7 +254,7 @@ function reasonInfo(entry: Record<string, unknown>) {
 function exactDate(value: unknown) {
   const date = new Date(String(value || ""));
   if (Number.isNaN(date.getTime())) return "Waktu tidak tersedia";
-  return date.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+  return `${date.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" })} WIB`;
 }
 
 function durationLabel(ms: number) {
@@ -230,6 +299,11 @@ function actionLabel(value: unknown) {
     review: "Ditandai untuk dicek",
     extend: "Masa jeda diperpanjang",
     unblock: "Proteksi dibuka",
+    candidate_prefilter_blocked: "Diblokir di pre-filter",
+    candidate_pre_enrichment_blocked: "Diblokir sebelum enrichment",
+    candidate_filter_blocked: "Diblokir di filter entry",
+    paper_entry_blocked: "Entry paper diblokir",
+    trade_blocked: "Transaksi diblokir",
   } as Record<string, string>)[String(value || "").toLowerCase()] || text(value, "Aksi proteksi");
 }
 
@@ -302,10 +376,15 @@ function subjectPlaceholder(scope: BlacklistScope) {
   if (scope === "deployer") return "Alamat wallet pembuat token";
   if (scope === "wallet_cluster") return "Nama atau alamat kelompok wallet";
   if (scope === "pair") return "Contoh: TOKEN-SOL";
+  if (scope === "symbol") return "Contoh: PEPE";
+  if (scope === "name") return "Nama token yang akan diblokir";
+  if (scope === "image") return "URL gambar logo token";
+  if (scope === "social") return "Contoh: @akun_x atau https://x.com/akun_x";
   return "Alamat token (mint)";
 }
 
 export function BlacklistPage() {
+  const { hidePnl } = useHidePnl();
   const { blacklist, loading, refresh } = useDashboardData();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<"all" | BlacklistScope>("all");
@@ -450,7 +529,7 @@ export function BlacklistPage() {
       {showAdd ? (
         <Panel className="blacklist-add-panel" title="TAMBAH PERLINDUNGAN" icon={<ShieldCheck size={17} />}>
           <form className="blacklist-add-form" onSubmit={handleAddManual}>
-            <label><span>Yang ingin dijaga</span><select value={draft.scope} onChange={(event) => setDraft((value) => ({ ...value, scope: event.target.value as BlacklistScope }))}><option value="token">Token tertentu</option><option value="deployer">Pembuat token</option><option value="wallet_cluster">Kelompok wallet</option><option value="pair">Pair</option></select></label>
+            <label><span>Yang ingin dijaga</span><select value={draft.scope} onChange={(event) => setDraft((value) => ({ ...value, scope: event.target.value as BlacklistScope }))}><option value="token">Token tertentu</option><option value="deployer">Pembuat token</option><option value="wallet_cluster">Kelompok wallet</option><option value="pair">Pair</option><option value="symbol">Simbol</option><option value="name">Nama token</option><option value="image">Logo / gambar</option><option value="social">Akun sosial X</option></select></label>
             <label><span>Alamat / nama</span><input value={draft.subject} onChange={(event) => setDraft((value) => ({ ...value, subject: event.target.value }))} placeholder={subjectPlaceholder(draft.scope)} /></label>
             <label><span>Alasan</span><select value={draft.reasonCode} onChange={(event) => setDraft((value) => ({ ...value, reasonCode: event.target.value }))}><option value="MANUAL_BLOCK">Blokir manual</option><option value="REPEATED_STOP_LOSS">Rugi berulang</option><option value="LATE_ENTRY">Masuk terlalu telat</option><option value="SUSPICIOUS_WALLET">Wallet mencurigakan</option><option value="LIQUIDITY_REMOVED">Likuiditas hilang</option><option value="OTHER">Lainnya</option></select></label>
             <label><span>Jenis perlindungan</span><select value={draft.status} onChange={(event) => setDraft((value) => ({ ...value, status: event.target.value as BlacklistStatus }))}><option value="temporary_cooldown">Jeda sementara</option><option value="permanent_blacklist">Blokir selamanya</option><option value="manual_review">Perlu dicek dulu</option></select></label>
@@ -519,7 +598,7 @@ export function BlacklistPage() {
               <Button tone="primary" onClick={() => { setFormError(""); setShowAdd((visible) => !visible); }}><Plus />{showAdd ? "Tutup" : "Tambah"}</Button>
               <div className="table-tools">
                 <SearchBox value={query} onChange={(value) => { setQuery(value); setPage(1); }} placeholder="Cari token atau alasan…" />
-                <select aria-label="Saring jenis target" value={scope} onChange={(event) => { setScope(event.target.value as "all" | BlacklistScope); setPage(1); }}><option value="all">Semua jenis</option><option value="token">Token</option><option value="deployer">Pembuat</option><option value="wallet_cluster">Kelompok wallet</option><option value="pair">Pair</option></select>
+                <select aria-label="Saring jenis target" value={scope} onChange={(event) => { setScope(event.target.value as "all" | BlacklistScope); setPage(1); }}><option value="all">Semua jenis</option><option value="token">Token</option><option value="deployer">Pembuat</option><option value="wallet_cluster">Kelompok wallet</option><option value="pair">Pair</option><option value="symbol">Simbol</option><option value="name">Nama token</option><option value="image">Logo / gambar</option><option value="social">Akun sosial X</option></select>
                 <select aria-label="Saring status blacklist" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="all">Semua status</option><option value="blocked">Diblokir</option><option value="cooldown">Jeda sementara</option><option value="review">Perlu dicek</option><option value="unblocked">Sudah dibuka</option><option value="expired">Selesai</option></select>
               </div>
             </div>
@@ -554,36 +633,42 @@ export function BlacklistPage() {
                 const blocks = Boolean(field(entry, "blocks"));
                 return (
                   <div className={`table-row blacklist-entry-row ${blocks ? "is-blocking" : "is-history"}`} key={id}>
-                    <span className="token-cell">
+                    <span className="token-cell" data-label="Target">
                       <TokenMark name={pair} seed={subject} mint={subject} />
                       <span className="blacklist-target-copy">
                         <b>{pair}</b>
                         <small><Badge tone="neutral">{scopeLabel(field(entry, "scope"))}</Badge>{shortAddress(subject)}</small>
                       </span>
                     </span>
-                    <span className="blacklist-reason-cell">
+                    <span className="blacklist-reason-cell" data-label="Alasan">
                       <b>{reason.label}</b>
                       <small>{reason.short}</small>
                       <em className={`risk-dot risk-${severity}`}>{severity === "critical" || severity === "blocked" ? "Risiko tinggi" : "Perlu perhatian"}</em>
                     </span>
-                    <span className="blacklist-time-cell"><b>{relativeDate(String(field(entry, "createdAt", "at") || ""))}</b><small>{sourceLabel(field(entry, "source"))}</small></span>
-                    <span className="blacklist-status-cell"><Badge tone={statusTone(group)}>{statusLabel(group)}</Badge><small>{expiryLabel(entry)}</small></span>
-                    <span className="blacklist-detail-cell"><button type="button" className="blacklist-detail-button" onClick={() => setSelectedEntry(entry)}><Eye />Lihat detail</button></span>
+                    <span className="blacklist-time-cell" data-label="Ditambahkan"><b>{relativeDate(String(field(entry, "createdAt", "at") || ""))}</b><small>{sourceLabel(field(entry, "source"))}</small></span>
+                    <span className="blacklist-status-cell" data-label="Status"><Badge tone={statusTone(group)}>{statusLabel(group)}</Badge><small>{expiryLabel(entry)}</small></span>
+                    <span className="blacklist-detail-cell" data-label="Detail"><button type="button" className="blacklist-detail-button" onClick={() => setSelectedEntry(entry)}><Eye />Lihat detail</button></span>
                   </div>
                 );
               })}
               {!filtered.length ? <EmptyState loading={loading} title="Belum ada data perlindungan" detail="Token yang dijeda atau diblokir akan muncul di sini." /> : null}
             </div>
-            {filtered.length > PAGE_SIZE ? (
-              <div className="blacklist-pagination">
-                <span>Menampilkan {visibleStart}–{visibleEnd} dari {filtered.length} target</span>
+            <div className="blacklist-pagination">
+              <span>{filtered.length > 0 ? `Menampilkan ${visibleStart}–${visibleEnd} dari ${filtered.length} target` : "0 target ditemukan"}</span>
+              {totalPages > 1 ? (
                 <div>
-                  <button type="button" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Sebelumnya</button>
+                  <button type="button" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>
+                    <ChevronLeft size={13} />
+                    Sebelumnya
+                  </button>
                   <b>{currentPage} / {totalPages}</b>
-                  <button type="button" disabled={currentPage === totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}>Berikutnya</button>
+                  <button type="button" disabled={currentPage === totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}>
+                    Berikutnya
+                    <ChevronRight size={13} />
+                  </button>
                 </div>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </div>
         </Panel>
 
@@ -642,7 +727,7 @@ export function BlacklistPage() {
                     <b>{target}</b>
                     <span>{reasonInfo({ reasonCode: field(action, "reasonCode", "reason") }).label}</span>
                     <InfoPopover title={`${actionName}: ${target}`}>
-                      <p>{text(field(action, "summary"), `${actionName} untuk ${target}.`)}</p>
+                      <p>{hidePnl ? maskSolInText(text(field(action, "summary"), `${actionName} untuk ${target}.`)) : text(field(action, "summary"), `${actionName} untuk ${target}.`)}</p>
                       <dl>
                         <div><dt>Waktu terakhir</dt><dd>{exactDate(field(action, "at"))}</dd></div>
                         <div><dt>Alasan</dt><dd>{reasonInfo({ reasonCode: field(action, "reasonCode", "reason") }).label}</dd></div>
@@ -709,7 +794,7 @@ export function BlacklistPage() {
 
                 <article className="blacklist-reason-explainer">
                   <div><ShieldAlert /><span><small>Alasan perlindungan</small><strong>{reason.label}</strong></span></div>
-                  <p>{reason.detail}</p>
+                  <p>{hidePnl ? maskSolInText(reason.detail) : reason.detail}</p>
                   <dl>
                     <div><dt>Sumber</dt><dd>{sourceLabel(field(selectedEntry, "source"))}</dd></div>
                     <div><dt>Dibuat</dt><dd>{exactDate(field(selectedEntry, "createdAt", "at"))}</dd></div>
@@ -722,7 +807,7 @@ export function BlacklistPage() {
                     <div><b>Bukti dari posisi terakhir</b><small>Data ini menjelaskan kenapa cooldown dibuat.</small></div>
                     <dl>
                       {pnlPct != null ? <div><dt>Hasil posisi</dt><dd className={pnlPct < 0 ? "text-negative" : "text-positive"}>{pnlPct > 0 ? "+" : ""}{pnlPct.toFixed(2)}%</dd></div> : null}
-                      {pnlSol != null ? <div><dt>PnL</dt><dd className={pnlSol < 0 ? "text-negative" : "text-positive"}>{pnlSol > 0 ? "+" : ""}{pnlSol.toFixed(4)} SOL</dd></div> : null}
+                      {pnlSol != null ? <div><dt>PnL</dt><dd className={pnlSol < 0 ? "text-negative" : "text-positive"}>{hidePnl ? MASKED_SOL : `${pnlSol > 0 ? "+" : ""}${pnlSol.toFixed(4)} SOL`}</dd></div> : null}
                       {entryMcap != null ? <div><dt>Entry market cap</dt><dd>${Math.round(entryMcap).toLocaleString("en-US")}</dd></div> : null}
                       {exitMcap != null ? <div><dt>Exit market cap</dt><dd>${Math.round(exitMcap).toLocaleString("en-US")}</dd></div> : null}
                     </dl>
@@ -730,7 +815,7 @@ export function BlacklistPage() {
                 ) : field(selectedEntry, "evidenceText") ? (
                   <article className="blacklist-evidence-card">
                     <div><b>Bukti yang tersimpan</b><small>Ringkasan dari rule engine.</small></div>
-                    <p>{text(field(selectedEntry, "evidenceText"))}</p>
+                    <p>{hidePnl ? maskSolInText(text(field(selectedEntry, "evidenceText"))) : text(field(selectedEntry, "evidenceText"))}</p>
                   </article>
                 ) : null}
               </div>

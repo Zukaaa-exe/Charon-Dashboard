@@ -111,15 +111,16 @@ The API must allow requests from the dashboard origin.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start the synthetic standalone demo on loopback |
+| `npm run dev` | Start the dashboard on the configured network interface |
 | `npm run dev:api` | Start the dashboard connected to a compatible API |
 | `npm run typecheck` | Run TypeScript checks |
 | `npm run build:demo` | Build a deployable synthetic demo |
 | `npm run build` | Build the real-API dashboard |
-| `npm run preview` | Preview the most recent production build on loopback |
+| `npm run preview` | Preview the most recent production build |
 
-Both development and preview servers bind to `127.0.0.1` by default. This
-prevents accidentally exposing trading controls to a local network.
+Development and preview bind to `0.0.0.0` by default so this private server can
+be reached through its network address. Set `DASHBOARD_HOST=127.0.0.1` when a
+local reverse proxy is available and direct network access is not required.
 
 ## Build and deploy
 

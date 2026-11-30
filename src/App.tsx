@@ -1,6 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Shell, type PageId } from "./components/Shell";
 import { DashboardDataProvider } from "./lib/data";
+import { LockScreen, isAuthValid, checkServerAuth, clearStoredAuthKey } from "./components/LockScreen";
+import { OmniQuantumCanvas } from "./components/OmniQuantumCanvas";
+import { DashboardErrorBoundary } from "./components/DashboardErrorBoundary";
+import { DashboardLoadNotice } from "./components/DashboardLoadNotice";
+import "./components/DashboardRecovery.css";
 
 const pages = {
   overview: lazy(() => import("./pages/Overview").then((module) => ({ default: module.OverviewPage }))),
@@ -19,12 +24,29 @@ function readPage(): PageId {
 }
 
 export default function App() {
+  const [authState, setAuthState] = useState<"checking" | "locked" | "unlocked">(() => (
+    isAuthValid() ? "unlocked" : "checking"
+  ));
+  const lockingRef = useRef(false);
   const [page, setPage] = useState<PageId>(readPage);
 
   useEffect(() => {
+    clearStoredAuthKey();
+    let cancelled = false;
+    if (authState === "checking") {
+      checkServerAuth().then((valid) => {
+        if (!cancelled) setAuthState(valid ? "unlocked" : "locked");
+      });
+    }
     const onHashChange = () => setPage(readPage());
+    const onAuthInvalid = () => { setAuthState("locked"); };
     window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    window.addEventListener("charon:auth-invalid", onAuthInvalid);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("hashchange", onHashChange);
+      window.removeEventListener("charon:auth-invalid", onAuthInvalid);
+    };
   }, []);
 
   const navigate = (next: PageId) => {
@@ -32,12 +54,45 @@ export default function App() {
     setPage(next);
   };
 
+  const handleLock = async () => {
+    if (lockingRef.current) return;
+    lockingRef.current = true;
+    clearStoredAuthKey();
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+    } catch {
+      // Offline / demo mode fallback: local token already cleared
+    } finally {
+      setAuthState("locked");
+      lockingRef.current = false;
+    }
+  };
+
   const Page = pages[page];
+
   return (
-    <DashboardDataProvider page={page}>
-      <Shell page={page} onNavigate={navigate}>
-        <Suspense fallback={<div className="page-loading">Loading Charon module…</div>}><Page /></Suspense>
-      </Shell>
-    </DashboardDataProvider>
+    <>
+      {authState === "checking" ? (
+        <div className="page-loading">Verifying session…</div>
+      ) : authState === "locked" ? (
+        <LockScreen skipInitialCheck={true} onUnlock={() => setAuthState("unlocked")} />
+      ) : (
+        <DashboardErrorBoundary resetKey={page}>
+          <DashboardDataProvider page={page}>
+            <Shell page={page} onNavigate={navigate} onLock={() => { void handleLock(); }}>
+              <DashboardLoadNotice />
+              <Suspense fallback={<div className="page-loading">Loading Charon module…</div>}>
+                <Page />
+              </Suspense>
+            </Shell>
+          </DashboardDataProvider>
+        </DashboardErrorBoundary>
+      )}
+    </>
   );
 }
