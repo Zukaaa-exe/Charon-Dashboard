@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="flame" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#FFE9A8"/>
+      <stop offset="16%" stop-color="#FFB627"/>
+      <stop offset="40%" stop-color="#FF6A1A"/>
+      <stop offset="60%" stop-color="#FF2D55"/>
+      <stop offset="80%" stop-color="#8A3BFF"/>
+      <stop offset="100%" stop-color="#3C7BFF"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#FF7A2F" stop-opacity="0.42"/>
+      <stop offset="52%" stop-color="#6A2BFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#06080F" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="plate" cx="50%" cy="26%" r="88%">
+      <stop offset="0%" stop-color="#151C31"/>
+      <stop offset="62%" stop-color="#090D18"/>
+      <stop offset="100%" stop-color="#04060B"/>
+    </radialGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="40"/>
+    </filter>
+    <filter id="rim" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="0" stdDeviation="12" flood-color="#4FE9FF" flood-opacity="0.40"/>
+    </filter>
+    <clipPath id="round">
+      <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#round)">
+    <rect width="1024" height="1024" fill="url(#plate)"/>
+    <circle cx="512" cy="430" r="430" fill="url(#halo)"/>
+
+    <g filter="url(#soft)" opacity="0.9">
+      <path d="M512 130 C526 226 566 258 594 292 C606 250 660 252 674 300 C700 372 837 440 837 570 C837 700 700 830 512 880 C324 830 187 700 187 570 C187 440 324 372 350 300 C364 252 418 250 430 292 C458 258 498 226 512 130 Z" fill="#FF6A1A"/>
+    </g>
+
+    <path d="M512 130 C526 226 566 258 594 292 C606 250 660 252 674 300 C700 372 837 440 837 570 C837 700 700 830 512 880 C324 830 187 700 187 570 C187 440 324 372 350 300 C364 252 418 250 430 292 C458 258 498 226 512 130 Z"
+          fill="url(#flame)" filter="url(#rim)"/>
+
+    <path d="M512 356 C560 452 606 494 606 578 C606 682 560 760 512 760 C464 760 418 682 418 578 C418 494 464 452 512 356 Z"
+          fill="#0A0E1A" opacity="0.38"/>
+  </g>
+
+  <rect x="6" y="6" width="1012" height="1012" rx="224" ry="224" fill="none" stroke="#4FE9FF" stroke-opacity="0.14" stroke-width="8"/>
+</svg>

@@ -26,10 +26,10 @@ export function pct(value: unknown, signed = false) {
   return `${prefix}${number(parsed, 2)}%`;
 }
 
-export function usd(solValue: unknown, solPrice: unknown) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(
-    Number(solValue || 0) * Number(solPrice || 0),
-  );
+export function usd(solValue: unknown, solPrice: unknown, signed = false) {
+  const val = Number(solValue || 0) * Number(solPrice || 0);
+  const prefix = signed && val > 0 ? "+" : "";
+  return `${prefix}${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(val)}`;
 }
 
 export function relativeDate(value: string | null | undefined) {
@@ -58,15 +58,40 @@ export function text(value: unknown, fallback = "—") {
   return result || fallback;
 }
 
-export function clock(value: string | null | undefined) {
-  if (!value) return "--:--";
-  const date = new Date(value);
+export const VPS_TIMEZONE = "Asia/Jakarta";
+export const VPS_TIMEZONE_LABEL = "WIB";
+
+export function clock(value: string | number | Date | null | undefined, withSeconds = true) {
+  if (value == null || value === "") return "--:--";
+  const date = value instanceof Date ? value : new Date(value);
   if (!Number.isFinite(date.getTime())) return "--:--";
   return new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
-    second: "2-digit",
+    ...(withSeconds ? { second: "2-digit" } : {}),
     hour12: false,
-    timeZone: "Asia/Jakarta",
+    timeZone: VPS_TIMEZONE,
   }).format(date);
+}
+
+export function formatVpsDate(
+  value: string | number | Date | null | undefined,
+  options: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short", year: "numeric" }
+) {
+  if (value == null || value === "") return "—";
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: VPS_TIMEZONE,
+    ...options,
+  }).format(date);
+}
+
+export function formatVpsDateTime(value: string | number | Date | null | undefined, withSeconds = true) {
+  if (value == null || value === "") return "—";
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return "—";
+  const datePart = formatVpsDate(date, { day: "2-digit", month: "short", year: "numeric" });
+  const timePart = clock(date, withSeconds);
+  return `${datePart} ${timePart} ${VPS_TIMEZONE_LABEL}`;
 }

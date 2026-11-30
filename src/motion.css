@@ -1,0 +1,395 @@
+/* ==========================================================================
+   Charon Micro-Motion Pack (GPU-composited, event-driven, 0% idle cost)
+   - Uses transform & opacity + brief one-shot surface ticks only
+   - Strictly disabled under prefers-reduced-motion: reduce
+   ========================================================================== */
+
+@keyframes charonBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes charonModalPopIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes charonPopoverIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes charonFadeOnly {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes charonTabFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes charonRowIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes charonPairBarGrow {
+  from {
+    transform: scaleX(0.12);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes charonPosRowArrive {
+  from {
+    opacity: 0;
+    transform: translate3d(-10px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes charonTickUp {
+  0% {
+    background-color: rgba(16, 185, 129, 0.22);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes charonTickDown {
+  0% {
+    background-color: rgba(244, 63, 94, 0.22);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes charonCheckPop {
+  0% {
+    transform: scale(0.45) rotate(-14deg);
+  }
+  65% {
+    transform: scale(1.16) rotate(0deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes charonSignalArrive {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   1. Positions: live PnL tick pulse, row arrival, smooth ProgressBar fill
+   -------------------------------------------------------------------------- */
+.open-positions-table .table-row.pos-row-arrive {
+  animation: charonPosRowArrive 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.open-positions-table .table-row > span.pos-tick-up {
+  border-radius: 7px;
+  animation: charonTickUp 520ms ease-out both;
+}
+
+.open-positions-table .table-row > span.pos-tick-down {
+  border-radius: 7px;
+  animation: charonTickDown 520ms ease-out both;
+}
+
+.main .progress > span {
+  transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. Modals, popovers, dropdowns & tab body cross-fade
+   -------------------------------------------------------------------------- */
+.trade-inspect-backdrop {
+  animation: charonBackdropIn 150ms ease-out both;
+}
+
+.trade-inspect-backdrop .trade-inspect-modal.trade-inspect-modal--wide,
+.trade-inspect-modal,
+.trade-inspect-modal--wide {
+  animation: charonModalPopIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  transform-origin: center center;
+}
+
+.trade-inspect-tab-content,
+.settings-layout.settings-tab-body-anim {
+  animation: charonTabFadeIn 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.history-dropdown-menu-portal,
+.history-summary-popover-portal,
+.pnl-card-popover-portal,
+.blacklist-info-popover {
+  animation: charonPopoverIn 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+
+.mini-bar-tooltip.mini-bar-tooltip-portal {
+  animation: charonFadeOnly 110ms ease-out both;
+}
+
+/* --------------------------------------------------------------------------
+   3. Gliding sliding-pill indicator, tactile press & copy check pop
+   -------------------------------------------------------------------------- */
+.has-sliding-pill {
+  position: relative !important;
+}
+
+.has-sliding-pill > button,
+.has-sliding-pill > .pnl-card-container,
+.has-sliding-pill > i {
+  position: relative;
+  z-index: 1;
+}
+
+.sliding-pill-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background: #ABF600;
+  border: 1px solid #000000;
+  box-sizing: border-box;
+  will-change: transform, width;
+}
+
+.sliding-pill-indicator.is-visible {
+  opacity: 1;
+}
+
+.sliding-pill-indicator.is-ready {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              height 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 120ms ease;
+}
+
+.trade-inspect-tabs.has-sliding-pill .sliding-pill-indicator {
+  border-radius: 8px;
+}
+
+.history-filter-tabs.has-sliding-pill .sliding-pill-indicator,
+.realized-currency-toggle.has-sliding-pill .sliding-pill-indicator,
+.theme-segmented.has-sliding-pill .sliding-pill-indicator,
+.history-pagination-controls.has-sliding-pill .sliding-pill-indicator {
+  border-radius: 9999px;
+  display: block;
+}
+
+.history-pagination-controls.has-sliding-pill .sliding-pill-indicator.is-ready {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              height 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 120ms ease;
+}
+
+html[data-theme="dark"] .sliding-pill-indicator {
+  background: #ABF600;
+  border-color: #84CC16;
+}
+
+.has-sliding-pill.has-indicator-ready > button.active,
+.has-sliding-pill.has-indicator-ready > button.is-active,
+.main .has-sliding-pill.has-indicator-ready > button.active,
+.main .has-sliding-pill.has-indicator-ready > button.is-active,
+.trade-inspect-modal .has-sliding-pill.has-indicator-ready > button.active,
+html[data-theme="dark"] .main .has-sliding-pill.has-indicator-ready > button.active,
+html[data-theme="dark"] .main .has-sliding-pill.has-indicator-ready > button.is-active,
+html[data-theme="dark"] .trade-inspect-modal .has-sliding-pill.has-indicator-ready > button.active,
+html[data-theme="dark"] .has-sliding-pill.has-indicator-ready > button.is-active,
+.main.page-history .history-pagination > .has-sliding-pill.has-indicator-ready > button.active,
+html[data-theme="dark"] .main.page-history .history-pagination > .has-sliding-pill.has-indicator-ready > button.active,
+.all-trade-history-modal .history-pagination > .has-sliding-pill.has-indicator-ready > button.active,
+html[data-theme="dark"] .all-trade-history-modal .history-pagination > .has-sliding-pill.has-indicator-ready > button.active,
+.trade-inspect-modal .history-pagination > .has-sliding-pill.has-indicator-ready > button.active,
+html[data-theme="dark"] .trade-inspect-modal .history-pagination > .has-sliding-pill.has-indicator-ready > button.active {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.button:active:not(:disabled),
+.summary-filter-btn:active:not(:disabled),
+.mini-bars-nav-btn:active:not(:disabled),
+.top-pairs-view-btn:active:not(:disabled),
+.event-inspect-btn:active:not(:disabled),
+.history-pagination button:active:not(:disabled),
+.history-filter-tabs button:active:not(:disabled),
+.chart-range-tabs button:active:not(:disabled),
+.realized-currency-toggle button:active:not(:disabled),
+.theme-seg-btn:active:not(:disabled),
+.trade-inspect-ca-copy-btn:active:not(:disabled),
+.signal-mint-row button:active:not(:disabled),
+.exit-ladder-action-btn:active:not(:disabled) {
+  transform: scale(0.965);
+  transition-duration: 90ms;
+}
+
+.sparkline-area {
+  animation: charonFadeOnly 0.45s ease-out 0.12s both;
+}
+
+.exit-ladder-fill,
+.exit-ladder-dot {
+  transition: left 360ms cubic-bezier(0.22, 1, 0.36, 1), width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trade-inspect-ca-copy-btn.copied svg,
+.signal-mint-row button.copied svg,
+.exit-ladder-action-btn.copied svg {
+  animation: charonCheckPop 240ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+/* --------------------------------------------------------------------------
+   4. History Top Pairs bar sweep, Ledger stagger & Signals arrival
+   -------------------------------------------------------------------------- */
+.top-pairs-list .pair-pct i b {
+  transform-origin: right center;
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: charonPairBarGrow 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--row-i, 0) * 55ms);
+}
+
+.history-ledger-table > .table-row:not(.table-head).ledger-row-anim {
+  animation: charonRowIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--row-i, 0) * 65ms);
+}
+
+.data-table.signals-table .table-row.signal-row-incoming {
+  animation: charonSignalArrive 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* --------------------------------------------------------------------------
+   5. Desktop-only subtle hover lift & micro-polish
+   -------------------------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+  .main .stat-card,
+  .main.page-history .history-summary-grid > div,
+  .main.page-history .realized-chart-stats > div,
+  .main.page-history .top-pairs-list .top-pairs-row,
+  .main.page-history .recent-activity-list article {
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 150ms ease,
+                box-shadow 150ms ease,
+                background-color 150ms ease;
+  }
+
+  .main .stat-card:hover,
+  .main.page-history .history-summary-grid > div:hover,
+  .main.page-history .realized-chart-stats > div:hover,
+  .main.page-history .top-pairs-list .top-pairs-row:hover,
+  .main.page-history .recent-activity-list article:hover {
+    transform: translate3d(0, -1.5px, 0) !important;
+  }
+
+  html[data-theme="dark"] .main.page-history .history-summary-grid > div:hover,
+  html[data-theme="dark"] .main.page-history .realized-chart-stats > div:hover {
+    border-color: #3E4C63 !important;
+  }
+
+  .top-pairs-view-btn svg {
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .top-pairs-view-btn:hover svg {
+    transform: translate3d(2px, 0, 0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Accessibility: respect OS Reduced Motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .open-positions-table .table-row.pos-row-arrive,
+  .open-positions-table .table-row > span.pos-tick-up,
+  .open-positions-table .table-row > span.pos-tick-down,
+  .trade-inspect-backdrop,
+  .trade-inspect-backdrop .trade-inspect-modal.trade-inspect-modal--wide,
+  .trade-inspect-modal,
+  .trade-inspect-modal--wide,
+  .trade-inspect-tab-content,
+  .settings-layout.settings-tab-body-anim,
+  .history-dropdown-menu-portal,
+  .history-summary-popover-portal,
+  .pnl-card-popover-portal,
+  .blacklist-info-popover,
+  .mini-bar-tooltip.mini-bar-tooltip-portal,
+  .trade-inspect-ca-copy-btn.copied svg,
+  .signal-mint-row button.copied svg,
+  .exit-ladder-action-btn.copied svg,
+  .exit-ladder-action-btn svg.is-spinning,
+  .sparkline-area,
+  .top-pairs-list .pair-pct i b,
+  .history-ledger-table > .table-row:not(.table-head).ledger-row-anim,
+  .data-table.signals-table .table-row.signal-row-incoming {
+    animation: none !important;
+  }
+
+  .main .progress > span,
+  .exit-ladder-fill,
+  .exit-ladder-dot,
+  .sliding-pill-indicator.is-ready,
+  .history-pagination-controls.has-sliding-pill .sliding-pill-indicator.is-ready,
+  .top-pairs-list .pair-pct i b,
+  .main .stat-card,
+  .main.page-history .history-summary-grid > div,
+  .main.page-history .realized-chart-stats > div,
+  .main.page-history .top-pairs-list .top-pairs-row,
+  .main.page-history .recent-activity-list article {
+    transition: none !important;
+  }
+}

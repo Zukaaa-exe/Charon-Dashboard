@@ -188,6 +188,7 @@ let settings = {
   maxPositionSizeSol: 0.2,
   maxOpenPositions: 3,
   maxDailyLossPct: 8,
+  livePromotionGateBypass: false,
   stopLossPct: 22,
   takeProfitPct: 45,
   trailingEnabled: true,
@@ -240,21 +241,73 @@ let settings = {
   reconnectBackoffSec: 10,
 };
 
+type MockLearningGoal = {
+  id: number;
+  strategyId: string;
+  strategyVersion: string | null;
+  strategyHash: string | null;
+  experimentId: string | null;
+  title: string;
+  hypothesis: string;
+  changeSummary: string;
+  baseline: Record<string, unknown>;
+  target: Record<string, unknown>;
+  status: string;
+  decision: string;
+  finalInsight: string | null;
+  createdAtMs: number;
+  updatedAtMs: number;
+  closedAtMs: number | null;
+};
+
+let learningGoals: MockLearningGoal[] = [
+  {
+    id: 1,
+    strategyId: "demo-momentum",
+    strategyVersion: "demo-v1",
+    strategyHash: "demo-hash",
+    experimentId: "demo-experiment-1",
+    title: "Validate selective momentum entry",
+    hypothesis: "Entry yang lebih selektif menurunkan loss buruk tanpa mematikan seluruh aliran trade.",
+    changeSummary: "Holder consistency gate: off → required pada dua snapshot.",
+    baseline: { window: "24h", closed: 3, avgPnlPercent: -2.4 },
+    target: { minimumClosedTrades: 20, minimumEntriesPerDay: 1, targetAvgPnlPercent: 0, minimumProfitFactor: 1.2, minimumPnlWithoutBestWinnerPercent: 0, maximumStopLossRatePercent: 50 },
+    status: "active",
+    decision: "COLLECT_MORE_DATA",
+    finalInsight: null,
+    createdAtMs: Date.now() - 24 * 60 * 60_000,
+    updatedAtMs: Date.now() - 35 * 60_000,
+    closedAtMs: null,
+  },
+];
+
 let lessons = [
   {
     id: 1,
     runId: 7,
+    goalId: 1,
+    strategyId: "demo-momentum",
+    experimentId: "demo-experiment-1",
     createdAtMs: Date.now() - 35 * 60_000,
     status: "pending",
+    lessonType: "goal_outcome",
     lesson: "Momentum entries performed better when liquidity growth remained positive for two consecutive samples.",
+    nextAction: "Pertahankan gate dan kumpulkan minimal 20 closed trade sebelum mengubah variabel lain.",
+    decision: "COLLECT_MORE_DATA",
     evidence: { route: "demo-momentum", count: 8, wins: 6, losses: 2, winRate: 75, pnlSol: 0.31 },
   },
   {
     id: 2,
     runId: 6,
+    goalId: 1,
+    strategyId: "demo-momentum",
+    experimentId: "demo-experiment-1",
     createdAtMs: Date.now() - 8 * 60 * 60_000,
     status: "active",
+    lessonType: "route_weakness",
     lesson: "Avoid late entries when the token is already far above its five-minute low.",
+    nextAction: "Uji timing gate sebagai satu-satunya perubahan pada goal berikutnya.",
+    decision: "RETHINK",
     evidence: { route: "demo-momentum", count: 5, wins: 1, losses: 4, winRate: 20, pnlSol: -0.12 },
   },
 ];
@@ -449,9 +502,9 @@ function summaryPayload() {
   };
 }
 
-function learningRuntime() {
+function learningRuntime(selectedGoal = learningGoals.find((goal) => goal.status === "active") || null) {
   return {
-    strategy: { id: "demo-momentum", name: "Demo Momentum", useLlm: false, entryEngine: "rule_based" },
+    strategy: { id: "demo-momentum", name: "Demo Momentum", version: "demo-v1", hash: "demo-hash", experimentId: "demo-experiment-1", useLlm: false, entryEngine: "rule_based" },
     llm: { enabled: false, configured: false, ready: false, model: "none", provider: "none" },
     learning: {
       engine: "statistical",
@@ -462,11 +515,17 @@ function learningRuntime() {
         active: lessons.filter((lesson) => lesson.status === "active").length,
         dismissed: lessons.filter((lesson) => lesson.status === "dismissed").length,
       },
+      goalCounts: {
+        active: learningGoals.filter((goal) => goal.status === "active").length,
+        completed: learningGoals.filter((goal) => goal.status === "completed").length,
+        abandoned: learningGoals.filter((goal) => goal.status === "abandoned").length,
+      },
+      selectedGoal,
     },
   };
 }
 
-function learningPreview(windowValue: string) {
+function learningPreview(windowValue: string, selectedGoal = learningGoals.find((goal) => goal.status === "active") || null) {
   return {
     window: windowValue,
     windowMs: 24 * 60 * 60_000,
@@ -474,6 +533,9 @@ function learningPreview(windowValue: string) {
       windowMs: 24 * 60 * 60_000,
       fromMs: Date.now() - 24 * 60 * 60_000,
       toMs: Date.now(),
+      scope: { goalId: selectedGoal?.id || null, strategyId: selectedGoal?.strategyId || "demo-momentum", experimentId: selectedGoal?.experimentId || null },
+      funnel: { candidates: 48, entries: positions.length, entriesPerDay: positions.length, entryRatePercent: 12.5 },
+      evidence: { minimumClosedTrades: Number(selectedGoal?.target.minimumClosedTrades || 20), closedTrades: 4, sufficient: false, remainingClosedTrades: 16 },
       positions: {
         opened: positions.length,
         closed: 4,
@@ -483,6 +545,13 @@ function learningPreview(windowValue: string) {
         winRate: 75,
         totalPnlPercent: 64.7,
         avgPnlPercent: 16.18,
+        medianPnlPercent: 12.4,
+        avgWinPercent: 27.77,
+        avgLossPercent: -18.6,
+        payoffRatio: 1.49,
+        profitFactor: 4.48,
+        pnlWithoutBestWinnerPercent: 23.5,
+        bestWinnerContributionPercent: 49.4,
         totalPnlSol: 0.1294,
         byRoute: [{ route: "demo-momentum", count: 4, wins: 3, losses: 1, pnlPercent: 64.7, pnlSol: 0.1294, winRate: 75, avgPnlPercent: 16.18 }],
         best: [{ name: "EMBER", pnlSol: 0.0824, pnlPct: 41.2 }],
@@ -490,7 +559,8 @@ function learningPreview(windowValue: string) {
       },
       llm: { batches: [], actions: [] },
     },
-    runtime: learningRuntime(),
+    goal: selectedGoal,
+    runtime: learningRuntime(selectedGoal),
   };
 }
 
@@ -607,6 +677,196 @@ export async function mockDashboardAssetResponse(path: string, init?: RequestIni
     : new Response("Unable to generate demo card.", { status: 500 });
 }
 
+
+let mockTunerExecProfile: Record<string, number | boolean> = {
+  stopLossPct: -20,
+  takeProfitPct: 0,
+  trailingEnabled: true,
+  trailingPercent: 16,
+  trailingActivationPercent: 28,
+  profitProtectEnabled: false,
+  profitProtectActivationPercent: 10,
+  profitProtectPercent: 1.5,
+  maxHoldMinutes: 15,
+  maxPositions: 5,
+  deployAmountSol: 0.03,
+};
+
+const mockActiveOverrides: Record<string, boolean> = {};
+let mockTuningHistory: Array<Record<string, unknown>> = [];
+let mockTuningNextId = 1;
+
+function buildMockTunerOverview(scope = "experiment") {
+  const recs = [
+    {
+      id: "enable_profit_protect",
+      priority: "HIGH",
+      category: "EXIT_PROTECTION",
+      title: "Aktifkan Profit Protect untuk mengunci posisi yang sempat hijau",
+      diagnosis: "4 posisi kena SL setelah sempat naik >= +12% dan 10 posisi TRAILING_STOP berakhir minus (avg peak +31.5% vs exit -12.7%).",
+      rationale: "Profit Protect nonaktif sementara trailing baru aktif di +28%. Kunci +4% begitu profit menyentuh +18% agar winner tidak berbalik rugi.",
+      confidence: "TINGGI",
+      sampleSize: 14,
+      estimatedImpact: "Potensi menyelamatkan 14 trade yang sempat hijau agar tidak ditutup merah.",
+      actionable: true,
+      changes: [
+        { field: "profitProtectEnabled", label: "Profit Protect", currentValue: mockTunerExecProfile.profitProtectEnabled, recommendedValue: true, unit: "" },
+        { field: "profitProtectActivationPercent", label: "Aktivasi Profit Protect", currentValue: mockTunerExecProfile.profitProtectActivationPercent, recommendedValue: 18, unit: "%" },
+        { field: "profitProtectPercent", label: "Lantai Lock Profit", currentValue: mockTunerExecProfile.profitProtectPercent, recommendedValue: 4, unit: "%" },
+      ],
+    },
+    {
+      id: "tighten_stop_loss",
+      priority: "HIGH",
+      category: "RISK_CONTROL",
+      title: "Perketat Stop Loss dari -20% ke -16% untuk meredam slippage dump",
+      diagnosis: "30 posisi SL punya rata-rata fill nyata -37.2% (overshoot ~17.2%), sementara 0/56 winner yang tercatat menyentuh -15%.",
+      rationale: "Memajukan trigger SL ke -16% memotong tail loss akibat slippage tanpa mengorbankan winner utama.",
+      confidence: "TINGGI",
+      sampleSize: 30,
+      estimatedImpact: "Menghemat sekitar 4% rugi + overshoot per posisi SL.",
+      actionable: true,
+      changes: [
+        { field: "stopLossPct", label: "Stop Loss %", currentValue: mockTunerExecProfile.stopLossPct, recommendedValue: -16, unit: "%" },
+      ],
+    },
+    {
+      id: "advisory_fast_dump_cluster",
+      priority: "HIGH",
+      category: "ENTRY_QUALITY_ADVISORY",
+      title: "Pola <1 Menit (Instant Dump): 25 trade menyumbang -0.2482 SOL",
+      diagnosis: "25 dari 99 posisi tutup < 60 detik dengan win rate hanya 8% (avg -33.1%).",
+      rationale: "Audit latency & fresh-wallet gate di menu Research untuk menyaring runner palsu sebelum entry.",
+      confidence: "TINGGI",
+      sampleSize: 25,
+      estimatedImpact: "Memangkas separuh dump <1m menghemat ~+0.124 SOL.",
+      actionable: false,
+      changes: [],
+    },
+  ].map((rec) => {
+    const applied = mockTuningHistory.find((a) => a.recommendationId === rec.id && a.status === "applied") || null;
+    const dismissed = mockTuningHistory.find((a) => a.recommendationId === rec.id && a.status === "dismissed") || null;
+    const changes = applied && Array.isArray(applied.changes)
+      ? (applied.changes as Array<Record<string, unknown>>).map((c) => ({
+          field: c.field,
+          label: c.label,
+          currentValue: c.previousValue,
+          recommendedValue: c.recommendedValue,
+          unit: c.unit || "",
+        }))
+      : rec.changes;
+    return {
+      ...rec,
+      changes,
+      alreadyApplied: Boolean(applied),
+      activeActionId: applied ? Number(applied.id) : null,
+      dismissed: Boolean(dismissed),
+      dismissedActionId: dismissed ? Number(dismissed.id) : null,
+    };
+  });
+
+  const currExp = {
+    id: "15dc61f7-107b-42a0-8166-3ce122c7a2b8",
+    shortId: "15dc61f7",
+    strategyId: "fast_strat",
+    strategyHash: "aea75fb15d",
+    status: "active",
+    startedAtMs: Date.now() - 72 * 3600_000,
+    endedAtMs: null,
+    resetReason: null,
+    keyConfig: { strategyVersion: "2.3.1", slPercent: -20, trailingPercent: 16, profitProtectEnabled: false, maxHoldMinutes: 15, maxOpenPositions: 5, positionSizeSol: 0.03, minLiquidityUsd: 8500, useEntryQualityPolicy: true },
+    configDiff: [
+      { field: "useEntryQualityPolicy", label: "Entry Quality Gates", from: false, to: true },
+      { field: "minLiquidityUsd", label: "Min Likuiditas ($)", from: 5000, to: 8500 },
+    ],
+    metrics: { closedTrades: 99, wins: 56, losses: 43, winRate: 56.6, totalPnlSol: 0.4812, avgPnlPct: 16.2, medianPnlPct: 12.4, profitFactor: 1.92, expectancySol: 0.00486, avgWinPct: 48.2, avgLossPct: -31.4, payoffRatio: 1.54, pnlWithoutBestWinnerPct: 1496, bestWinnerContributionPct: 6.7, slRate: 30.3, avgExitSlippagePct: -11.4 },
+  };
+  const prevExp = {
+    id: "46866af2-a2c0-4a91-a217-20653ccfb810",
+    shortId: "46866af2",
+    strategyId: "fast_strat",
+    strategyHash: "ce2f74f172",
+    status: "archived",
+    startedAtMs: Date.now() - 120 * 3600_000,
+    endedAtMs: Date.now() - 72 * 3600_000,
+    resetReason: "RUNTIME_CONFIG_SYNC",
+    keyConfig: { strategyVersion: "2.2.0", slPercent: -20, trailingPercent: 16, profitProtectEnabled: false, maxHoldMinutes: 15, maxOpenPositions: 5, positionSizeSol: 0.03, minLiquidityUsd: 5000, useEntryQualityPolicy: false },
+    configDiff: [],
+    metrics: { closedTrades: 46, wins: 19, losses: 27, winRate: 41.3, totalPnlSol: 0.0467, avgPnlPct: 3.4, medianPnlPct: -4.2, profitFactor: 1.12, expectancySol: 0.00102, avgWinPct: 38.1, avgLossPct: -29.5, payoffRatio: 1.29, pnlWithoutBestWinnerPct: 64, bestWinnerContributionPct: 18.2, slRate: 41.3, avgExitSlippagePct: -12.1 },
+  };
+
+  return {
+    scope,
+    evidenceFallback: null,
+    generatedAtMs: Date.now(),
+    mode: "dry_run",
+    activeExperimentId: currExp.id,
+    strategy: { id: "fast_strat", name: "Fast Strat", version: "2.3.1", useLlm: false },
+    executionProfile: { ...mockTunerExecProfile, activeOverrides: { ...mockActiveOverrides } },
+    overview: { ...currExp.metrics, candidatesCount: 568, rejectedFollowupsCount: 7522, blacklistCount: 817 },
+    health: {
+      score: 76,
+      status: "SEHAT",
+      breakdown: [
+        { id: "win_rate", label: "Win Rate", score: 21, max: 25, detail: "56.6% dari 99 trade" },
+        { id: "profit_factor", label: "Profit Factor", score: 21, max: 25, detail: "PF 1.92" },
+        { id: "discipline", label: "SL & Dump Control", score: 20, max: 25, detail: "SL 30.3% · <1m 25%" },
+        { id: "robustness", label: "Depth Tanpa Best", score: 14, max: 25, detail: "+1496%" },
+      ],
+    },
+    diagnostics: {
+      exitPatterns: [
+        { exitReason: "TRAILING_TP", count: 58, wins: 56, winRate: 96.6, avgPeakPct: 87.9, avgExitPct: 47.8, avgGivebackPct: 40.1, avgSlippagePct: -8.2, avgPostAthPct: 211.2, missedRunners: 33, totalPnlSol: 0.7795 },
+        { exitReason: "SL", count: 30, wins: 0, winRate: 0, avgPeakPct: 7.6, avgExitPct: -37.2, avgGivebackPct: 44.8, avgSlippagePct: -17.2, avgPostAthPct: 18.5, missedRunners: 13, totalPnlSol: -0.2652 },
+        { exitReason: "TRAILING_STOP", count: 10, wins: 0, winRate: 0, avgPeakPct: 31.5, avgExitPct: -12.7, avgGivebackPct: 44.2, avgSlippagePct: -5.4, avgPostAthPct: 151.3, missedRunners: 6, totalPnlSol: -0.0558 },
+        { exitReason: "MAX_HOLD", count: 1, wins: 1, winRate: 100, avgPeakPct: 91.8, avgExitPct: 75.7, avgGivebackPct: 16.1, avgSlippagePct: -2.1, avgPostAthPct: 143.5, missedRunners: 0, totalPnlSol: 0.0227 },
+      ],
+      holdBuckets: [
+        { key: "<1m", label: "<1m", trades: 25, wins: 2, winRate: 8.0, avgPnlPct: -33.1, totalPnlSol: -0.2482 },
+        { key: "1-3m", label: "1-3m", trades: 27, wins: 16, winRate: 59.3, avgPnlPct: 8.98, totalPnlSol: 0.0727 },
+        { key: "3-5m", label: "3-5m", trades: 13, wins: 7, winRate: 53.8, avgPnlPct: 11.59, totalPnlSol: 0.0452 },
+        { key: "5-10m", label: "5-10m", trades: 30, wins: 27, winRate: 90.0, avgPnlPct: 59.52, totalPnlSol: 0.5357 },
+        { key: "10m+", label: "10m+", trades: 4, wins: 4, winRate: 100.0, avgPnlPct: 63.16, totalPnlSol: 0.0758 },
+      ],
+      mcapBuckets: [
+        { key: "<20k", label: "<20k", trades: 0, wins: 0, winRate: null, avgPnlPct: null, totalPnlSol: 0 },
+        { key: "20k-35k", label: "20k-35k", trades: 92, wins: 52, winRate: 56.5, avgPnlPct: 15.03, totalPnlSol: 0.4147 },
+        { key: "35k-50k", label: "35k-50k", trades: 7, wins: 4, winRate: 57.1, avgPnlPct: 31.65, totalPnlSol: 0.0665 },
+        { key: "50k+", label: "50k+", trades: 0, wins: 0, winRate: null, avgPnlPct: null, totalPnlSol: 0 },
+      ],
+      sessionBuckets: [
+        { key: "00-04", label: "00-04 WIB", trades: 18, wins: 12, winRate: 66.7, avgPnlPct: 24.5, totalPnlSol: 0.132 },
+        { key: "04-08", label: "04-08 WIB", trades: 14, wins: 6, winRate: 42.9, avgPnlPct: 2.1, totalPnlSol: 0.008 },
+        { key: "08-12", label: "08-12 WIB", trades: 16, wins: 11, winRate: 68.8, avgPnlPct: 28.4, totalPnlSol: 0.145 },
+        { key: "12-16", label: "12-16 WIB", trades: 15, wins: 8, winRate: 53.3, avgPnlPct: 10.2, totalPnlSol: 0.051 },
+        { key: "16-20", label: "16-20 WIB", trades: 19, wins: 10, winRate: 52.6, avgPnlPct: 11.8, totalPnlSol: 0.068 },
+        { key: "20-24", label: "20-24 WIB", trades: 17, wins: 9, winRate: 52.9, avgPnlPct: 15.0, totalPnlSol: 0.0772 },
+      ],
+      concurrencyBuckets: [
+        { key: "0", label: "0 open", trades: 48, wins: 30, winRate: 62.5, avgPnlPct: 21.4, totalPnlSol: 0.302 },
+        { key: "1", label: "1 open", trades: 32, wins: 18, winRate: 56.3, avgPnlPct: 14.8, totalPnlSol: 0.142 },
+        { key: "2", label: "2 open", trades: 14, wins: 6, winRate: 42.9, avgPnlPct: 5.2, totalPnlSol: 0.025 },
+        { key: "3+", label: "3+ open", trades: 5, wins: 2, winRate: 40.0, avgPnlPct: 4.1, totalPnlSol: 0.0122 },
+      ],
+      routeBreakdown: [
+        { key: "pumpportal_graduated", label: "pumpportal graduated", trades: 99, wins: 56, winRate: 56.6, avgPnlPct: 16.2, totalPnlSol: 0.4812 },
+      ],
+    },
+    recommendations: recs,
+    experiments: {
+      list: [currExp, prevExp],
+      comparison: {
+        current: currExp,
+        previous: prevExp,
+        configDiff: currExp.configDiff,
+        deltas: { winRate: 15.3, avgPnlPct: 12.8, totalPnlSol: 0.4345, profitFactor: 0.8, slRate: -11.0 },
+        verdict: "IMPROVED",
+      },
+    },
+    tuningHistory: mockTuningHistory,
+  };
+}
+
 export async function mockDashboardRequest<T>(path: string, init?: RequestInit): Promise<T> {
   await delay(init?.signal);
   const url = new URL(path, "http://dashboard.demo");
@@ -620,7 +880,7 @@ export async function mockDashboardRequest<T>(path: string, init?: RequestInit):
   else if (method === "GET" && pathname === "/api/charon/paper/positions") result = positionsPayload();
   else if (method === "GET" && pathname === "/api/charon/paper/history") result = { ...positionsPayload(), trades: [], entries: [] };
   else if (method === "GET" && pathname === "/api/charon/paper/summary") result = summaryPayload();
-  else if (method === "GET" && pathname === "/api/charon/paper/progress") result = { strategyId: "demo-momentum", targetTrades: 100, completedTrades: 18, totalTrades: 18, remainingTrades: 82, progressPct: 18, limitReached: false, acceptingNewTrades: entriesEnabled, openCount: 2, closedCount: 16, totalPnlSol: 1.38, winRatePct: 68.75 };
+  else if (method === "GET" && pathname === "/api/charon/paper/progress") result = { strategyId: "demo-momentum", targetTrades: 100, completedTrades: 16, totalTrades: 18, failedAttempts: 0, pendingCount: 0, expiredCount: 0, terminalCount: 16, remainingTrades: 82, progressPct: 18, limitReached: false, acceptingNewTrades: entriesEnabled, openCount: 2, closedCount: 16, totalPnlSol: 1.38, winRatePct: 68.75 };
   else if (method === "GET" && pathname === "/api/charon/paper/account") result = account;
   else if (method === "GET" && pathname === "/api/charon/paper/events") result = { total: 2, events: [{ at: at(3), type: "ENTRY", message: "Synthetic demo entry." }, { at: at(88), type: "EXIT", message: "Synthetic demo exit." }] };
   else if (method === "GET" && pathname === "/api/charon/paper/equity") result = { total: 7, points: Array.from({ length: 7 }, (_, index) => ({ at: at((6 - index) * 240), balanceSol: 10 + index * 0.23, equitySol: 10 + index * 0.23 })) };
@@ -630,11 +890,17 @@ export async function mockDashboardRequest<T>(path: string, init?: RequestInit):
   else if (method === "GET" && pathname === "/api/charon/runtime-logs") result = { total: 3, lines: [{ id: 1, at: at(1), level: "INFO", message: "Demo feed refreshed." }, { id: 2, at: at(3), level: "INFO", message: "Synthetic signal NOVA qualified." }, { id: 3, at: at(26), level: "INFO", message: "Synthetic paper position opened." }] };
   else if (method === "GET" && pathname === "/api/charon/blacklist") result = blacklistPayload();
   else if (method === "GET" && pathname === "/api/charon/settings") result = { settings, strategies: [{ id: "demo-momentum", name: "Demo Momentum", useLlm: false, dashboardDefaults: settings }], paperAccount: account };
-  else if (method === "GET" && pathname === "/api/market/sol-price") result = { priceUsd: 178.42, source: "synthetic-demo", fetchedAt: at(1), stale: false };
+  else if (method === "GET" && pathname === "/api/market/sol-price") result = { priceUsd: 178.42, usdIdrRate: 16800, priceIdr: Math.round(178.42 * 16800), fxSource: "synthetic-demo", source: "synthetic-demo", fetchedAt: at(1), stale: false };
+  else if (method === "GET" && pathname === "/api/learning/tuner") result = buildMockTunerOverview(url.searchParams.get("scope") || "experiment");
   else if (method === "GET" && pathname === "/api/learning/lessons") result = lessons;
-  else if (method === "GET" && pathname === "/api/learning/history") result = [{ id: 7, createdAtMs: Date.now() - 35 * 60_000, windowMs: 24 * 60 * 60_000, summary: learningPreview("24h").summary, lessons, engine: "statistical", fallbackReason: null }];
+  else if (method === "GET" && pathname === "/api/learning/history") result = [{ id: 7, goalId: 1, strategyId: "demo-momentum", strategyVersion: "demo-v1", strategyHash: "demo-hash", experimentId: "demo-experiment-1", createdAtMs: Date.now() - 35 * 60_000, windowMs: 24 * 60 * 60_000, summary: learningPreview("24h").summary, lessons, engine: "statistical", fallbackReason: null }];
+  else if (method === "GET" && pathname === "/api/learning/goals") result = learningGoals;
   else if (method === "GET" && pathname === "/api/learning/status") result = learningRuntime();
-  else if (method === "GET" && pathname === "/api/learning/preview") result = learningPreview(url.searchParams.get("window") || "24h");
+  else if (method === "GET" && pathname === "/api/learning/preview") {
+    const goalId = Number(url.searchParams.get("goalId") || 0);
+    const selectedGoal = learningGoals.find((goal) => goal.id === goalId) || learningGoals.find((goal) => goal.status === "active") || null;
+    result = learningPreview(url.searchParams.get("window") || "24h", selectedGoal);
+  }
   else if (method === "GET" && pathname === "/api/doctor/report") result = doctorReport;
   else if (method === "GET" && pathname === "/api/actions/capabilities") result = { demo: true, actions: [] };
   else if (method === "GET" && pathname === "/api/charon/capacity-blocked") result = { total: 0, signals: [], summary: { totalCapacityBlockedSignals: 0, capacityBlockedGoodSignals: 0, realEligibleButCapacityBlocked: 0, topCapacityBlockReasons: [] } };
@@ -653,6 +919,15 @@ export async function mockDashboardRequest<T>(path: string, init?: RequestInit):
   } else if (method === "POST" && pathname === "/api/charon/actions/resume") {
     entriesEnabled = true;
     result = statusPayload();
+  } else if (method === "POST" && pathname === "/api/charon/actions/live-arm") {
+    settings = { ...settings, ...(body.bypassPromotionGate != null ? { livePromotionGateBypass: Boolean(body.bypassPromotionGate) } : {}), ...(body.activateLiveMode ? { mode: "LIVE" } : {}) };
+    result = { armed: true, mode: body.activateLiveMode ? "live" : "dry_run", livePromotionGateBypass: Boolean(settings.livePromotionGateBypass) };
+  } else if (method === "POST" && pathname === "/api/charon/actions/live-disarm") {
+    settings = { ...settings, mode: "DRY_RUN" };
+    result = statusPayload();
+  } else if (method === "POST" && pathname === "/api/charon/actions/live-gate-bypass") {
+    settings = { ...settings, livePromotionGateBypass: Boolean(body.bypass) };
+    result = { livePromotionGateBypass: Boolean(body.bypass), status: statusPayload() };
   } else if (method === "POST" && pathname === "/api/charon/actions/panic") {
     entriesEnabled = false;
     positions = positions.map((position) => position.status === "OPEN" ? { ...position, status: "CLOSED" as const, closedAt: at(0), exitReason: "DEMO_PANIC" } : position);
@@ -680,8 +955,87 @@ export async function mockDashboardRequest<T>(path: string, init?: RequestInit):
     if (method === "DELETE" || action === "unblock") blacklistEntries = blacklistEntries.filter((entry) => Number(entry.id) !== id);
     else blacklistEntries = blacklistEntries.map((entry) => Number(entry.id) === id ? { ...entry, status: action === "permanent" ? "permanent_blacklist" : action === "review" ? "manual_review" : "temporary_cooldown", updatedAt: at(0) } : entry);
     result = { id, action: action || "remove", removed: method === "DELETE" || action === "unblock" };
+  } else if (method === "POST" && pathname === "/api/learning/goals") {
+    const now = Date.now();
+    const goal: MockLearningGoal = {
+      id: Math.max(0, ...learningGoals.map((item) => item.id)) + 1,
+      strategyId: "demo-momentum",
+      strategyVersion: "demo-v1",
+      strategyHash: "demo-hash",
+      experimentId: "demo-experiment-1",
+      title: String(body.title || "Untitled tuning goal"),
+      hypothesis: String(body.hypothesis || "No hypothesis supplied"),
+      changeSummary: String(body.changeSummary || "No change supplied"),
+      baseline: body.baseline && typeof body.baseline === "object" ? body.baseline as Record<string, unknown> : {},
+      target: body.target && typeof body.target === "object" ? body.target as Record<string, unknown> : {},
+      status: "active",
+      decision: "COLLECT_MORE_DATA",
+      finalInsight: null,
+      createdAtMs: now,
+      updatedAtMs: now,
+      closedAtMs: null,
+    };
+    learningGoals = [goal, ...learningGoals];
+    result = goal;
+  } else if (method === "POST" && /^\/api\/learning\/goals\/\d+\/update$/.test(pathname)) {
+    const id = Number(pathname.split("/")[4]);
+    learningGoals = learningGoals.map((goal) => goal.id === id ? {
+      ...goal,
+      status: body.status == null ? goal.status : String(body.status),
+      decision: body.decision == null ? goal.decision : String(body.decision),
+      finalInsight: body.finalInsight == null ? goal.finalInsight : String(body.finalInsight),
+      updatedAtMs: Date.now(),
+      closedAtMs: body.status === "completed" || body.status === "abandoned" ? Date.now() : goal.closedAtMs,
+    } : goal);
+    result = learningGoals.find((goal) => goal.id === id);
+  } else if (method === "POST" && pathname === "/api/learning/tuner/apply") {
+    const id = mockTuningNextId++;
+    const changes = Array.isArray(body.changes) ? body.changes.map((c: Record<string, unknown>) => {
+      const field = String(c.field || "");
+      const prevVal = mockTunerExecProfile[field];
+      const nextVal = c.recommendedValue as number | boolean;
+      mockTunerExecProfile[field] = nextVal;
+      mockActiveOverrides[field] = true;
+      return { ...c, previousValue: prevVal, recommendedValue: nextVal };
+    }) : [];
+    const action = {
+      id, createdAtMs: Date.now(), strategyId: "fast_strat", experimentId: "15dc61f7-107b-42a0-8166-3ce122c7a2b8",
+      recommendationId: String(body.recommendationId || ""), title: String(body.title || ""), category: String(body.category || "TUNING"),
+      status: "applied", changes, evidence: body.evidence || {}, beforeMetrics: { closedTrades: 99, winRate: 56.6, totalPnlSol: 0.4812 },
+      afterMetrics: { closedTrades: 0, wins: 0, losses: 0, winRate: null, totalPnlSol: 0, avgPnlPct: null }, rolledBackAtMs: null, rollbackReason: null,
+    };
+    mockTuningHistory = [action, ...mockTuningHistory];
+    result = { action, executionConfig: { ...mockTunerExecProfile } };
+  } else if (method === "POST" && pathname.startsWith("/api/learning/tuner/rollback/")) {
+    const id = Number(pathname.split("/").pop());
+    const target = mockTuningHistory.find((a) => a.id === id);
+    if (target && Array.isArray(target.changes)) {
+      for (const c of target.changes as Array<Record<string, unknown>>) {
+        const field = String(c.field || "");
+        if (c.previousValue !== undefined) mockTunerExecProfile[field] = c.previousValue as number | boolean;
+        delete mockActiveOverrides[field];
+      }
+      target.status = "rolled_back";
+      target.rolledBackAtMs = Date.now();
+      target.rollbackReason = String(body.reason || "OPERATOR_ROLLBACK");
+    }
+    result = { action: target, executionConfig: { ...mockTunerExecProfile } };
+  } else if (method === "POST" && pathname === "/api/learning/tuner/dismiss") {
+    const id = mockTuningNextId++;
+    const action = {
+      id, createdAtMs: Date.now(), strategyId: "fast_strat", experimentId: "15dc61f7-107b-42a0-8166-3ce122c7a2b8",
+      recommendationId: String(body.recommendationId || ""), title: String(body.title || ""), category: String(body.category || "DISMISSED"),
+      status: "dismissed", changes: [], evidence: {}, beforeMetrics: {}, afterMetrics: null, rolledBackAtMs: null, rollbackReason: null,
+    };
+    mockTuningHistory = [action, ...mockTuningHistory];
+    result = action;
+  } else if (method === "POST" && pathname.startsWith("/api/learning/tuner/restore/")) {
+    const id = Number(pathname.split("/").pop());
+    const target = mockTuningHistory.find((a) => a.id === id);
+    mockTuningHistory = mockTuningHistory.filter((a) => a.id !== id);
+    result = { restored: true, id, recommendationId: target?.recommendationId || "" };
   } else if (method === "POST" && pathname === "/api/learning/run") {
-    result = { engine: "statistical", demo: true };
+    result = { engine: "statistical", demo: true, goalId: Number(body.goalId || 0) };
   } else if (method === "POST" && pathname.includes("/api/learning/lessons/")) {
     const [rawId, action] = pathname.slice("/api/learning/lessons/".length).split("/");
     const id = Number(rawId);

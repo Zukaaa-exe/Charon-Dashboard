@@ -1,0 +1,232 @@
+.dashboard-recovery {
+  box-sizing: border-box;
+  max-width: 640px;
+  margin: 12vh auto 24px;
+  padding: 24px;
+  color: #191A23;
+  background: #FFFFFF;
+  border: 1px solid #191A23;
+  border-radius: 16px;
+  font-family: inherit;
+}
+.dashboard-recovery h1 { margin: 0 0 16px; font-size: clamp(20px, 5vw, 28px); line-height: 1.25; }
+.dashboard-recovery p { margin: 0 0 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.dashboard-recovery-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.dashboard-recovery button,
+.dashboard-load-notice button {
+  min-height: 44px;
+  padding: 10px 16px;
+  color: #191A23;
+  background: #B9FF66;
+  border: 1px solid #191A23;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dashboard-recovery button:focus-visible,
+.dashboard-load-notice button:focus-visible { outline: 2px solid #191A23; outline-offset: 3px; }
+.dashboard-load-notice {
+  margin: 0 0 8px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(217, 119, 6, 0.28);
+  background: rgba(254, 243, 199, 0.72);
+  color: #78350F;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 680px) {
+  .dashboard-recovery { margin: 24px 16px; padding: 20px; }
+}
+
+
+/* Global System Error Toast Notification */
+.global-system-alert-toast {
+  position: fixed;
+  top: 75px;
+  right: 24px;
+  z-index: 9999;
+  width: min(400px, calc(100vw - 32px));
+  background: #FFFFFF;
+  border: 2px solid #DC2626;
+  border-radius: 16px;
+  box-shadow: 0 6px 0 #191A23;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: slide-in-toast 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  color: #191A23;
+  font-family: inherit;
+}
+
+@keyframes slide-in-toast {
+  from {
+    transform: translateX(110%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.toast-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.toast-badge {
+  font-size: 11px;
+  font-weight: 800;
+  color: #DC2626;
+  background: #FEE2E2;
+  border: 1px solid #FCA5A5;
+  border-radius: 9999px;
+  padding: 2px 8px;
+}
+
+.toast-time {
+  font-size: 11px;
+  color: #6B7280;
+}
+
+.toast-close {
+  background: transparent;
+  border: none;
+  font-size: 15px;
+  font-weight: 700;
+  color: #6B7280;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  line-height: 1;
+}
+
+.toast-close:hover {
+  background: #F3F4F6;
+  color: #191A23;
+}
+
+.toast-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #191A23;
+  line-height: 1.35;
+}
+
+.toast-cause {
+  font-size: 11px;
+  color: #374151;
+  line-height: 1.45;
+  background: #F9FAFB;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #E5E7EB;
+  margin: 2px 0;
+}
+
+.toast-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.toast-action-btn {
+  background: #191A23;
+  color: #FFFFFF;
+  border: 1px solid #191A23;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.toast-action-btn:hover {
+  background: #374151;
+}
+
+.toast-dismiss-btn {
+  background: #F3F4F6;
+  color: #4B5563;
+  border: 1px solid #D1D5DB;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+/* Nav Badge Danger */
+.nav-badge.danger {
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 6px rgba(220, 38, 38, 0.5);
+  animation: pulse-badge 1.8s infinite;
+}
+
+@keyframes pulse-badge {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+/* Header Status Chip Alert */
+.status-chip.is-alert {
+  cursor: pointer;
+  background: #FEE2E2 !important;
+  color: #DC2626 !important;
+  border-color: #FCA5A5 !important;
+  font-weight: 700 !important;
+  animation: pulse-chip 2s infinite;
+}
+
+@keyframes pulse-chip {
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+  70% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+
+/* Midnight Grass Dark Mode */
+html[data-theme="dark"] .dashboard-recovery {
+  color: #EEF2F6;
+  background: #161B22;
+  border-color: #2F394A;
+  box-shadow: 0 4px 0 #06080C;
+}
+html[data-theme="dark"] .dashboard-recovery h1,
+html[data-theme="dark"] .dashboard-recovery p { color: #EEF2F6; }
+html[data-theme="dark"] .dashboard-recovery button,
+html[data-theme="dark"] .dashboard-load-notice button {
+  color: #0B0F14;
+  background: #ABF600;
+  border-color: #84CC16;
+}
+html[data-theme="dark"] .dashboard-load-notice {
+  color: #FCD34D;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+html[data-theme="dark"] .global-system-alert-toast {
+  background: #161B22 !important;
+  border-color: rgba(248, 113, 113, 0.55) !important;
+  color: #EEF2F6 !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65) !important;
+}
+html[data-theme="dark"] .global-system-alert-toast .toast-badge { background: rgba(248, 113, 113, 0.16); color: #FCA5A5; border-color: rgba(248, 113, 113, 0.42); }
+html[data-theme="dark"] .global-system-alert-toast .toast-title { color: #F8FAFC; }
+html[data-theme="dark"] .global-system-alert-toast .toast-cause { background: #10151C; color: #CBD5E1; border-color: #2D3748; }
+html[data-theme="dark"] .global-system-alert-toast .toast-close:hover,
+html[data-theme="dark"] .global-system-alert-toast .toast-dismiss-btn { background: #1D2430; color: #E2E8F0; border-color: #334155; }
+html[data-theme="dark"] .global-system-alert-toast .toast-action-btn { background: #ABF600; color: #0B0F14; border-color: #84CC16; }
+html[data-theme="dark"] .sidebar nav button .nav-badge.danger { background: rgba(239, 68, 68, 0.25) !important; color: #FCA5A5 !important; border-color: rgba(248, 113, 113, 0.6) !important; }
+html[data-theme="dark"] .status-chip.is-alert { background: rgba(239, 68, 68, 0.18) !important; color: #FCA5A5 !important; border-color: rgba(248, 113, 113, 0.55) !important; }
